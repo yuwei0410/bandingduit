@@ -1,0 +1,90 @@
+import { spawnSync } from 'node:child_process';
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { seed } from '../src/db/seed';
+import { createApp } from '../src/server';
+import { resetTestDb } from './helpers';
+
+let server: Server;
+let base: string;
+let close: () => Promise<void>;
+
+beforeEach(async () => {
+  const handle = await resetTestDb();
+  close = handle.close;
+  await seed(handle.db);
+  server = createApp(handle.db);
+  await new Promise<void>((resolve) => server.listen(0, resolve));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+afterEach(async () => {
+  server.close();
+  await close();
+  vi.restoreAllMocks();
+});
+
+async function query(source: string) {
+  const response = await fetch(`${base}/graphql`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ query: source }),
+  });
+  return response.json();
+}
+
+test('lists cards with bank names', async () => {
+  const { data } = await query('{ cards { slug bank { name } } }');
+  expect(data.cards).toHaveLength(12);
+  expect(data.cards[0].bank.name).toContain('Demo');
+});
+
+test('returns every card and guide field', async () => {
+  const body = await query(`{
+    card(slug: "awan-lite") {
+      slug name bank { slug name } annualFeeRm cashbackPercent hasTravelPerks
+      minAnnualIncomeRm interestRatePercent summary perks
+    }
+    guides { slug title summary body }
+    guide(slug: "cashback-vs-points") { title }
+  }`);
+  expect(body.errors).toBeUndefined();
+  expect(body.data.card.cashbackPercent).toBe(1);
+  expect(body.data.guides).toHaveLength(5);
+  expect(body.data.guide.title).toContain('Cashback');
+});
+
+test('unknown card is null, not an error', async () => {
+  const body = await query('{ card(slug: "nope") { slug } }');
+  expect(body).toEqual({ data: { card: null } });
+});
+
+test('database errors are not leaked', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  await close();
+  const body = await query('{ cards { slug } }');
+  expect(body.errors[0].message).toBe('Unexpected error.');
+  expect(JSON.stringify(body)).not.toMatch(/pool|select/i);
+  expect(log).toHaveBeenCalled();
+});
+
+test('health answers without the database', async () => {
+  await close();
+  const response = await fetch(`${base}/health`);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ ok: true });
+});
+
+test('start fails with a clear message when DATABASE_URL is missing', () => {
+  const env = { ...process.env };
+  delete env.DATABASE_URL;
+  const result = spawnSync('npx', ['tsx', 'src/start.ts'], {
+    cwd: fileURLToPath(new URL('..', import.meta.url)),
+    env,
+    encoding: 'utf8',
+  });
+  expect(result.status).not.toBe(0);
+  expect(result.stderr).toContain('DATABASE_URL is not set');
+});
