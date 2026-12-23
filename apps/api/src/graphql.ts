@@ -1,4 +1,5 @@
-import { createSchema, createYoga } from 'graphql-yoga';
+import { GraphQLError } from 'graphql';
+import { createSchema, createYoga, maskError } from 'graphql-yoga';
 import type { Db } from './db/client';
 import { findCard, findGuide, listCards, listGuides } from './repo';
 
@@ -37,9 +38,19 @@ const typeDefs = /* GraphQL */ `
 `;
 
 // Errors thrown by resolvers are logged on the server and reach callers only as "Unexpected error."
+// They answer 503 because the website caches 200 responses and must not keep a failure.
+const hideError: typeof maskError = (error, message, isDev) => {
+  const masked = maskError(error, message, isDev) as GraphQLError;
+  if (masked === error) return masked; // a mistake in the question, not a server failure
+  return new GraphQLError(masked.message, {
+    path: masked.path,
+    extensions: { code: 'INTERNAL_SERVER_ERROR', http: { status: 503 } },
+  });
+};
 export const createApi = (db: Db) =>
   createYoga({
     graphqlEndpoint: '/graphql',
+    maskedErrors: { maskError: hideError },
     schema: createSchema({
       typeDefs,
       resolvers: {

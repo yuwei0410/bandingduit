@@ -8,6 +8,7 @@ import { createApp } from '../src/server';
 import { resetTestDb } from './helpers';
 
 let server: Server;
+let lastStatus: number;
 let base: string;
 let close: () => Promise<void>;
 
@@ -32,6 +33,7 @@ async function query(source: string) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ query: source }),
   });
+  lastStatus = response.status;
   return response.json();
 }
 
@@ -66,8 +68,16 @@ test('database errors are not leaked', async () => {
   await close();
   const body = await query('{ cards { slug } }');
   expect(body.errors[0].message).toBe('Unexpected error.');
+  // The website's cache stores 200 answers, so a failure must not look like one.
+  expect(lastStatus).toBe(503);
   expect(JSON.stringify(body)).not.toMatch(/pool|select/i);
   expect(log).toHaveBeenCalled();
+});
+
+test('a mistake in the question is not reported as an outage', async () => {
+  const body = await query('{ nonsense }');
+  expect(lastStatus).not.toBe(503);
+  expect(body.errors[0].message).toContain('nonsense');
 });
 
 test('health answers without the database', async () => {
