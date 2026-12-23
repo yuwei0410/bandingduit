@@ -1,0 +1,32 @@
+# BandingDuit
+
+Demo Malaysian credit card comparison site. Design: `docs/superpowers/specs/`. Plans: `docs/superpowers/plans/`.
+The owner relies on tests rather than reading code. Explain changes, choices and risks in plain language.
+
+# Commands
+- Lint, types: `npm run lint`, `npm run typecheck`
+- Web tests (no setup needed): `npm test -w @bandingduit/web`
+- API tests: `npm test -w @bandingduit/api`. They need Postgres and `TEST_DATABASE_URL`, and wipe that database.
+- One test file: `npm test -w @bandingduit/web -- test/filter.test.ts`
+- Whole site: `docker compose up --build`, then `npm run e2e` and `npm run lighthouse`
+- A Stop hook runs lint, types and web tests. API, browser and Lighthouse checks run in CI:
+  if you could not run them locally, say so.
+
+# Product rules
+- Free services only. If something asks for payment or a card, stop and ask.
+- All banks, cards and rates are made up, and every bank name contains "Demo".
+- The demo notice in `DemoNotice.tsx` stays on every page, word for word.
+- Lighthouse performance and accessibility stay at 90 or more.
+
+# Easy to get wrong
+- Only `apps/api` touches the database.
+- API failures must answer 503, never 200: the website caches 200 answers for 5 minutes.
+- `apps/web/src/lib/api.ts` must throw on failure, never return partial or empty data. That keeps the
+  last good page online while the API is down.
+- `/health` must not touch the database, or hosting checks would keep it awake.
+- The website build fetches from the API, so `API_URL` must point to a running one.
+- Rates are stored in basis points (100 = 1%).
+- The seed only adds missing rows. Editing `seed-data.ts` does not change rows that already exist.
+- After changing `schema.ts`, run `npm run db:generate -w @bandingduit/api` and commit the new SQL.
+  Never edit a migration that is already on `main`: it runs by itself when the API starts.
+- Render redeploys the API from `main` once checks pass, so merging can change the live site.
