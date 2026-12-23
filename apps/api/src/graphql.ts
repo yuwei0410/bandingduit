@@ -1,6 +1,7 @@
 import { GraphQLError } from 'graphql';
-import { createSchema, createYoga, maskError } from 'graphql-yoga';
+import { createSchema, createYoga, maskError, type Plugin } from 'graphql-yoga';
 import type { Db } from './db/client';
+import { limitSelections } from './limits';
 import { findCard, findGuide, listCards, listGuides } from './repo';
 
 const typeDefs = /* GraphQL */ `
@@ -37,6 +38,10 @@ const typeDefs = /* GraphQL */ `
   }
 `;
 
+const queryLimits: Plugin = {
+  onValidate: ({ addValidationRule }) => addValidationRule(limitSelections),
+};
+
 // Errors thrown by resolvers are logged on the server and reach callers only as "Unexpected error."
 // They answer 503 because the website caches 200 responses and must not keep a failure.
 const hideError: typeof maskError = (error, message, isDev) => {
@@ -51,6 +56,7 @@ export const createApi = (db: Db) =>
   createYoga({
     graphqlEndpoint: '/graphql',
     maskedErrors: { maskError: hideError },
+    plugins: [queryLimits],
     schema: createSchema({
       typeDefs,
       resolvers: {

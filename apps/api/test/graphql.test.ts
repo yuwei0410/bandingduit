@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
+import { getIntrospectionQuery } from 'graphql';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { seed } from '../src/db/seed';
 import { createApp } from '../src/server';
@@ -80,6 +81,40 @@ test('a mistake in the question is not reported as an outage', async () => {
   expect(body.errors[0].message).toContain('nonsense');
 });
 
+test('an oversized request is refused', async () => {
+  const response = await fetch(`${base}/graphql`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ query: '{ cards { slug } }', padding: 'x'.repeat(20_000) }),
+  });
+  expect(response.status).toBe(413);
+});
+
+test('a request that asks for the same data hundreds of times is refused', async () => {
+  const aliases = Array.from({ length: 400 }, (_, i) => `a${i}: cards { slug }`).join(' ');
+  const body = await query(`{ ${aliases} }`);
+  expect(body.data).toBeUndefined();
+  expect(body.errors[0].message).toContain('too many fields');
+});
+
+test('repeating fields through fragments is counted too', async () => {
+  const fields = Array.from({ length: 40 }, (_, i) => `s${i}: summary`).join(' ');
+  const roots = Array.from({ length: 10 }, (_, i) => `a${i}: cards { ...F }`).join(' ');
+  const body = await query(`{ ${roots} } fragment F on Card { ${fields} }`);
+  expect(body.errors[0].message).toContain('too many fields');
+});
+
+test('fragments that only refer to each other are rejected quickly', async () => {
+  const chain = Array.from({ length: 30 }, (_, i) => `fragment F${i} on Query { ...F${i + 1} ...F${i + 1} }`);
+  const body = await query(`{ ...F0 } ${chain.join(' ')}`);
+  expect(body.errors).toBeDefined();
+});
+
+test('the query explorer can still read the schema', async () => {
+  const body = await query(getIntrospectionQuery());
+  expect(body.errors).toBeUndefined();
+});
+
 test('health answers without the database', async () => {
   await close();
   const response = await fetch(`${base}/health`);
@@ -97,4 +132,16 @@ test('start fails with a clear message when DATABASE_URL is missing', () => {
   });
   expect(result.status).not.toBe(0);
   expect(result.stderr).toContain('DATABASE_URL is not set');
+});
+
+test('start explains a database it cannot reach, without printing the password', () => {
+  const result = spawnSync('npx', ['tsx', 'src/start.ts'], {
+    cwd: fileURLToPath(new URL('..', import.meta.url)),
+    env: { ...process.env, DATABASE_URL: 'postgres://user:s3cretpw@127.0.0.1:1/none' },
+    encoding: 'utf8',
+  });
+  expect(result.status).not.toBe(0);
+  expect(result.stderr).toContain('Check DATABASE_URL');
+  expect(result.stderr).toContain('ECONNREFUSED');
+  expect(result.stderr + result.stdout).not.toContain('s3cretpw');
 });

@@ -1,16 +1,40 @@
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { Db } from './db/client';
 import { createApi } from './graphql';
+import { MAX_BODY_BYTES } from './limits';
+
+function sendJson(response: ServerResponse, status: number, body: unknown) {
+  response.writeHead(status, { 'content-type': 'application/json' });
+  response.end(JSON.stringify(body));
+}
+
+/** Reads the whole body, or returns undefined as soon as it is too large. */
+function readBody(request: IncomingMessage): Promise<Buffer | undefined> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    request.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      if (size <= MAX_BODY_BYTES) chunks.push(chunk);
+      else resolve(undefined); // the rest is read and thrown away
+    });
+    request.on('end', () => resolve(Buffer.concat(chunks)));
+    request.on('error', reject);
+  });
+}
 
 export function createApp(db: Db): Server {
   const api = createApi(db);
-  return createServer((request, response) => {
+  return createServer(async (request, response) => {
     // Hosting providers poll this, so it must not wake the database.
-    if (request.url === '/health') {
-      response.writeHead(200, { 'content-type': 'application/json' });
-      response.end(JSON.stringify({ ok: true }));
-      return;
+    if (request.url === '/health') return sendJson(response, 200, { ok: true });
+
+    if (request.method === 'POST') {
+      const body = await readBody(request).catch(() => undefined);
+      if (!body) return sendJson(response, 413, { errors: [{ message: 'Request too large.' }] });
+      // The GraphQL library uses this instead of reading the request a second time.
+      Object.assign(request, { body });
     }
-    void api(request, response);
+    await api(request, response);
   });
 }

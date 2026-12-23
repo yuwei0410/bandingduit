@@ -3,13 +3,24 @@ import { runMigrations } from './db/migrate';
 import { seed } from './db/seed';
 import { createApp } from './server';
 
+/** The underlying reason, for example "ECONNREFUSED ..." or "password authentication failed". */
+function reason(error: unknown): string {
+  const cause = (error instanceof Error && error.cause) || error;
+  const { code, message } = cause as { code?: string; message?: string };
+  return [code, message].filter(Boolean).join(' ');
+}
+
 async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not set. See .env.example.');
 
   const { db, close } = createDb(url);
-  await runMigrations(db);
-  await seed(db);
+  try {
+    await runMigrations(db);
+    await seed(db);
+  } catch (error) {
+    throw new Error(`Could not set up the database. Check DATABASE_URL.\nReason: ${reason(error)}`);
+  }
 
   const port = Number(process.env.PORT ?? 4000);
   const server = createApp(db);

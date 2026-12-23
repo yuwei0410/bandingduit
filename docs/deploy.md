@@ -48,6 +48,15 @@ After this, changes arrive through pull requests.
 - [ ] Leave it for 20 minutes, then open the Credit cards page again. It should appear quickly,
       although the API is asleep.
 
+## If it does not work
+
+- **Render log says "Check DATABASE_URL":** the connection string is wrong or incomplete. Copy it
+  again from Neon and replace the value in Render (the service's **Environment** page). The line
+  starting "Reason" says what went wrong.
+- **Vercel build says "Could not reach the API":** check that `API_URL` ends in `/graphql`, open the
+  API's `/health` address to wake it, then redeploy.
+- **GitHub shows a red cross:** open the run and copy the failing part to Claude.
+
 ## Results
 
 Not deployed yet. Add the two web addresses and the date here, and to the README.

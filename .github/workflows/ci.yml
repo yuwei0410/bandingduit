@@ -44,3 +44,9 @@ jobs:
       - run: npm run lighthouse
       - if: failure()
         run: docker compose logs
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci
+          include-hidden-files: true
