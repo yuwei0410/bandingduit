@@ -18,6 +18,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Link href="/" className="brand">BandingDuit</Link>
           <nav aria-label="Main">
             <Link href="/cards">Credit cards</Link>
+            <Link href="/guides">Guides</Link>
           </nav>
         </header>
         <main>{children}</main>
