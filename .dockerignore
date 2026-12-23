@@ -1,0 +1,9 @@
+**/node_modules
+**/.next
+**/test
+**/.env
+**/.env.*
+.git
+.superpowers
+docs
+e2e
