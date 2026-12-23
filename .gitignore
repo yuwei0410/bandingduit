@@ -1,1 +1,12 @@
 .superpowers/
+node_modules/
+.env
+.env.local
+.next/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+test-results/
+playwright-report/
+.lighthouseci/
+.vercel/
