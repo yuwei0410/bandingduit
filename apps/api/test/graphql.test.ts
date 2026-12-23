@@ -125,7 +125,7 @@ test('health answers without the database', async () => {
 test('start fails with a clear message when DATABASE_URL is missing', () => {
   const env = { ...process.env };
   delete env.DATABASE_URL;
-  const result = spawnSync('npx', ['tsx', 'src/start.ts'], {
+  const result = spawnSync(process.execPath, ['--import', 'tsx', 'src/start.ts'], {
     cwd: fileURLToPath(new URL('..', import.meta.url)),
     env,
     encoding: 'utf8',
@@ -135,7 +135,7 @@ test('start fails with a clear message when DATABASE_URL is missing', () => {
 });
 
 test('start explains a database it cannot reach, without printing the password', () => {
-  const result = spawnSync('npx', ['tsx', 'src/start.ts'], {
+  const result = spawnSync(process.execPath, ['--import', 'tsx', 'src/start.ts'], {
     cwd: fileURLToPath(new URL('..', import.meta.url)),
     env: { ...process.env, DATABASE_URL: 'postgres://user:s3cretpw@127.0.0.1:1/none' },
     encoding: 'utf8',
