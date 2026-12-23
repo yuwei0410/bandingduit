@@ -62,7 +62,7 @@ You also need [Node.js](https://nodejs.org/) 22 or newer.
    docker compose exec db createdb -U postgres bandingduit_test
    ```
 
-4. Run the tests and type checks:
+4. Run the tests, type checks and code checks:
 
    ```bash
    npm test
@@ -70,6 +70,10 @@ You also need [Node.js](https://nodejs.org/) 22 or newer.
 
    ```bash
    npm run typecheck
+   ```
+
+   ```bash
+   npm run lint
    ```
 
 The browser tests need the whole site running (`docker compose up`), then:

@@ -50,7 +50,7 @@ test('an API that wakes up on the second try succeeds', async () => {
 test('an unknown card is null and its slug is sent as a variable', async () => {
   fetchMock.mockImplementation(async () => Response.json({ data: { card: null } }));
   expect((await settle(fetchCard('nope'))).value).toBeNull();
-  const body = JSON.parse(fetchMock.mock.calls[0]![1]!.body as string);
+  const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
   expect(body.variables).toEqual({ slug: 'nope' });
 });
 

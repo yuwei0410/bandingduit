@@ -25,6 +25,8 @@ function readBody(request: IncomingMessage): Promise<Buffer | undefined> {
 
 export function createApp(db: Db): Server {
   const api = createApi(db);
+  // Safe without a catch: readBody errors are handled below and the GraphQL library answers its own.
+  // eslint-disable-next-line @typescript-eslint/no-misused-promises
   return createServer(async (request, response) => {
     // Hosting providers poll this, so it must not wake the database.
     if (request.url === '/health') return sendJson(response, 200, { ok: true });
