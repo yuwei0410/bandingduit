@@ -1,0 +1,14 @@
+# Render reads this to set up the API. DATABASE_URL is typed into Render, never stored here.
+services:
+  - type: web
+    name: bandingduit-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: .
+    dockerfilePath: apps/api/Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        sync: false

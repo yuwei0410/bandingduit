@@ -1,0 +1,53 @@
+# Put the website online
+
+About four steps, all on free plans. Button names on these sites may differ slightly.
+
+**If any site asks for a payment card or shows a price, stop and ask before going on.**
+**Never paste passwords or connection strings into a chat or into the repository.**
+
+## 1. Database (Neon)
+
+1. Sign up at <https://neon.com> with your GitHub account.
+2. Create a project named `bandingduit`, region **Singapore**.
+3. Press **Connect** and copy the connection string (it starts with `postgresql://`).
+   Keep it for step 2 only.
+
+## 2. API (Render)
+
+1. Sign up at <https://render.com> with your GitHub account.
+2. Choose **New**, then **Blueprint**, and pick the `bandingduit` repository.
+3. When asked for `DATABASE_URL`, paste the string from step 1. Apply.
+4. Wait until the service shows **Live**, then open its address with `/health` on the end.
+   You should see `{"ok":true}`.
+
+The database tables and sample cards are created automatically when the API starts.
+
+## 3. Website (Vercel)
+
+1. Sign up at <https://vercel.com> with your GitHub account, on the **Hobby** plan.
+2. **Add New**, then **Project**, and import `bandingduit`.
+3. Set **Root Directory** to `apps/web`.
+4. Add an environment variable named `API_URL` whose value is the Render address
+   followed by `/graphql`.
+5. Deploy. The API must be awake, so open its `/health` address just before.
+
+The Hobby plan is for non-commercial use only. Do not add paid or referral links.
+
+## 4. Protect the main branch (GitHub)
+
+Do this when stage 1 is finished, so the live site only changes when the checks pass.
+
+In the repository: **Settings**, **Branches**, add a rule for `main`, turn on
+**Require status checks to pass**, and select `test` and `e2e`.
+After this, changes arrive through pull requests.
+
+## Check it works
+
+- [ ] The API `/health` address shows `{"ok":true}`.
+- [ ] The website's Credit cards page shows 12 cards.
+- [ ] Leave it for 20 minutes, then open the Credit cards page again. It should appear quickly,
+      although the API is asleep.
+
+## Results
+
+Not deployed yet. Add the two web addresses and the date here, and to the README.
