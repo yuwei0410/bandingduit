@@ -5,7 +5,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { changeOnce, NothingSentError, SignedOutError } from '@/lib/ask-api';
 import { type FormState, NOT_CONFIRMED, readForm, withProblems } from '@/lib/form-state';
-import { visitorPass } from '@/lib/visitor';
+import { passForRequest } from '@/lib/visitor';
 
 const LONGEST_VALUE = 1_000; // longer than any limit of the API, which explains those itself
 const UNAVAILABLE = 'The form is not available right now. The rest of the website works.';
@@ -34,9 +34,7 @@ export async function requestCallback(_previous: FormState, form: FormData): Pro
 
   let pass: string;
   try {
-    // Vercel sets this header itself, so a visitor cannot make one up.
-    const address = (await headers()).get('x-forwarded-for')?.split(',')[0].trim();
-    pass = await visitorPass(address || null);
+    pass = await passForRequest(await headers());
   } catch (error) {
     console.error('The callback form is off:', (error as Error).message);
     return failed(UNAVAILABLE);

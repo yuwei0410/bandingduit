@@ -4,31 +4,35 @@ import { unstable_rethrow } from 'next/navigation';
 import { type ReactNode, startTransition, useActionState } from 'react';
 import type { FormState } from '@/lib/form-state';
 
-export type Send = (previous: FormState, form: FormData) => Promise<FormState>;
+export type Send<S extends FormState = FormState> = (previous: S, form: FormData) => Promise<S>;
 
-interface Props {
-  send: Send;
+interface Props<S extends FormState> {
+  send: Send<S>;
   values: Record<string, string>;
   /** The button's text, and the message when the website itself gives no answer. */
   labels: { idle: string; busy: string; noAnswer: string };
   readOnly?: boolean;
   /** Shown beside the button. */
   extra?: ReactNode;
-  children: (state: FormState) => ReactNode;
+  /** Shown below the button once there is a result, and read out by screen readers. */
+  after?: (state: S) => ReactNode;
+  children: (state: S) => ReactNode;
 }
 
 /** The parts every form shares: sending, messages, and keeping what was typed. */
-export function SendForm({ send, values, labels, readOnly = false, extra, children }: Props) {
-  const [state, run, pending] = useActionState(
-    async (previous: FormState, form: FormData): Promise<FormState> => {
+export function SendForm<S extends FormState = FormState>(
+  { send, values, labels, readOnly = false, extra, after, children }: Props<S>,
+) {
+  const [state, run, pending] = useActionState<S, FormData>(
+    async (previous, form) => {
       try {
         return await send(previous, form);
       } catch (error) {
         unstable_rethrow(error); // success moves to another page this way
-        return { ...previous, problems: {}, message: labels.noAnswer };
+        return { ...(previous as S), problems: {}, message: labels.noAnswer };
       }
     },
-    { values, problems: {}, message: '' },
+    { values, problems: {}, message: '' } as Awaited<S>,
   );
 
   return (
@@ -59,6 +63,9 @@ export function SendForm({ send, values, labels, readOnly = false, extra, childr
         )}
         {extra}
       </p>
+      {after && (
+        <div role="status">{!pending && !state.message && after(state)}</div>
+      )}
     </form>
   );
 }

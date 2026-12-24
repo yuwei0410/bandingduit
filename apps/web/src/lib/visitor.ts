@@ -11,3 +11,9 @@ export async function visitorPass(address: string | null): Promise<string> {
     .update(`visitor:${address ?? 'unknown'}`).digest('base64url').slice(0, 22);
   return signNote({ audience: 'bandingduit-visitor', subject, seconds: 5 * 60 });
 }
+
+/** Vouches for the visitor who sent this request. */
+export function passForRequest(headers: Headers): Promise<string> {
+  // Vercel sets this header itself, so a visitor cannot make one up.
+  return visitorPass(headers.get('x-forwarded-for')?.split(',')[0].trim() || null);
+}
