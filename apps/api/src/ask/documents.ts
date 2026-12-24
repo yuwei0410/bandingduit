@@ -44,10 +44,10 @@ export async function listDocuments(db: Db): Promise<Doc[]> {
 
 /**
  * All cards at a glance. A search finds only the closest few passages, so "Which card has the
- * highest cashback?" needs this to be answered correctly.
+ * highest cashback?" and "Which cards have lounge visits?" need this to be answered correctly.
  */
 export const cardTable = (cards: Card[]): string => cards.map((card) =>
   `${card.name}: ${card.bank.name}, annual fee ${ringgit(card.annualFeeRm)}, `
   + `cashback ${card.cashbackPercent}%, travel perks ${yesNo(card.hasTravelPerks)}, `
   + `minimum yearly income ${ringgit(card.minAnnualIncomeRm)}, `
-  + `interest rate ${card.interestRatePercent}% a year`).join('\n');
+  + `interest rate ${card.interestRatePercent}% a year, benefits: ${card.perks.join('; ')}`).join('\n');

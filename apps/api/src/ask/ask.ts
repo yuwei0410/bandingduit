@@ -35,9 +35,9 @@ async function findAnswer(
   signal: AbortSignal,
 ): Promise<AskResult> {
   // First, so that an edit or a hidden card counts from the next question.
-  await refreshPassages(db, ai, signal);
+  const docs = await refreshPassages(db, ai, signal);
   const vector = await ai.questionVector(question, signal);
-  const nearest = await nearestPassages(db, vector, PASSAGES_PER_QUESTION);
+  const nearest = await nearestPassages(db, vector, PASSAGES_PER_QUESTION, docs);
   const table = { title: 'All cards', text: cardTable(await listCards(db)) };
   const given = [table, ...nearest.map(({ title, text }) => ({ title, text }))];
   const { answer, sources: positions } = await ai.answer(question, given, signal);
@@ -74,8 +74,8 @@ export const createAsk = (db: Db, ai: AiClient | undefined, deadlineMs = DEADLIN
     } catch (error) {
       if (!(error instanceof AiError)) throw error; // the API itself failed: answer 503
       console.warn('Answering a question failed:', error.message);
-      if (awake) return without('UNAVAILABLE');
-      await returnUse(db, use.id); // nothing was spent
-      return without('WAKING');
+      if (!awake) await returnUse(db, use.id); // nothing was spent
+      // Out of time usually means that waking took most of it, so another try is worth it.
+      return without(!awake || signal.aborted ? 'WAKING' : 'UNAVAILABLE');
     }
   };

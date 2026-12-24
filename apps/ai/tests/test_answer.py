@@ -146,3 +146,9 @@ def test_the_number_of_passages_is_limited(service: TestClient, google: Google) 
         body = {"question": "x", "passages": passages}
         assert service.post("/answer", json=body).status_code == 422
     assert google.calls == []
+
+
+def test_a_long_table_of_all_cards_fits(service: TestClient) -> None:
+    passages = [{"title": "All cards", "text": "x" * 90_000}]
+    answer = service.post("/answer", json={"question": "Which card?", "passages": passages})
+    assert answer.status_code == 200

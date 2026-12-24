@@ -30,6 +30,8 @@ const QUESTIONS: [question: string, check: Check][] = [
   ['Which card gives roadside assistance?', both(says('Rimba Fuel'), from('rimba-fuel'))],
   ['I earn RM 30,000 a year. Which cards could I qualify for?',
     says('Pelangi Everyday', 'Awan Lite', 'Rimba Green', 'Ombak Starter', 'Ombak Online')],
+  ['Which cards include airport lounge visits?',
+    exactly('Pelangi Voyager', 'Awan Miles', 'Rimba Explorer', 'Ombak Signature')],
   ['When do I pay no interest on purchases?', from('how-credit-card-interest-works')],
   ['Is cashback better than points?', from('cashback-vs-points')],
   ['Who can help me if I cannot pay my card debt?', says('AKPK')],

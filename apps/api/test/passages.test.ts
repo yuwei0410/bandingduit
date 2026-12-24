@@ -109,7 +109,7 @@ test('two runs at once leave no doubles', async () => {
 test('the closest passages come first', async () => {
   await refresh();
   const found = await nearestPassages(
-    db, vectorOf('Rimba Fuel cashback on petrol and roadside assistance'), 3,
+    db, vectorOf('Rimba Fuel cashback on petrol and roadside assistance'), 3, await listDocuments(db),
   );
   expect(found).toHaveLength(3);
   expect(found[0]).toMatchObject({ kind: 'card', slug: 'rimba-fuel', title: 'Rimba Fuel' });
@@ -131,8 +131,9 @@ test('the card table lists every visible card', async () => {
   expect(lines).toHaveLength(11);
   expect(lines.find((line) => line.startsWith('Rimba Fuel')))
     .toBe('Rimba Fuel: Rimba Demo Bank, annual fee RM 150, cashback 8%, travel perks no, '
-      + 'minimum yearly income RM 36,000, interest rate 18% a year');
+      + 'minimum yearly income RM 36,000, interest rate 18% a year, benefits: 8% cashback on petrol; Roadside assistance');
   expect(lines.join()).not.toContain('Awan Lite');
+  expect(lines.filter((line) => /lounge visits/.test(line))).toHaveLength(4);
 });
 
 /** A small server in place of the AI service. */
@@ -152,11 +153,17 @@ async function service(statuses: number[], body: unknown = {}) {
 }
 
 test('wake waits for the service', async () => {
-  const { client, seen, stop } = await service([502, 502]);
+  const { client, seen, stop } = await service([502, 502], { ok: true });
   await client.wake(signal);
   expect(seen.map(({ path }) => path)).toEqual(['/health', '/health', '/health']);
   stop();
   await expect(client.wake(AbortSignal.timeout(50))).rejects.toThrow(AiError);
+});
+
+test('a loading page of the hosting company does not count as awake', async () => {
+  const { client, stop } = await service([], 'Your service is starting');
+  await expect(client.wake(AbortSignal.timeout(100))).rejects.toThrow(AiError);
+  stop();
 });
 
 test('the secret and the question are sent', async () => {

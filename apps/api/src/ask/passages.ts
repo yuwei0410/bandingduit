@@ -1,5 +1,6 @@
-import { and, asc, cosineDistance, eq, or, sql } from 'drizzle-orm';
+import { and, asc, cosineDistance, eq, inArray, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
+import { withoutDetails } from '../db/errors';
 import { passages } from '../db/schema';
 import type { AiClient } from './client';
 import { type Doc, listDocuments } from './documents';
@@ -27,9 +28,9 @@ async function saveGroup(db: Db, docs: Doc[], parts: Awaited<ReturnType<AiClient
 
 /**
  * Makes the passages match the visible cards and guides. It asks the AI only about what changed,
- * and saves group by group, so that a failure halfway loses little.
+ * and saves group by group, so that a failure halfway loses little. Returns what may be searched.
  */
-export async function refreshPassages(db: Db, ai: AiClient, signal: AbortSignal): Promise<void> {
+export async function refreshPassages(db: Db, ai: AiClient, signal: AbortSignal): Promise<Doc[]> {
   const docs = await listDocuments(db);
   const { kind, slug, hash } = passages;
   const stored = await db.selectDistinct({ kind, slug, hash }).from(passages);
@@ -48,11 +49,25 @@ export async function refreshPassages(db: Db, ai: AiClient, signal: AbortSignal)
     const group = missing.slice(start, start + GROUP_SIZE);
     await saveGroup(db, group, await ai.passages(group, signal));
   }
+  return docs;
 }
 
-/** The passages whose meaning is closest to the question's, closest first. */
-export function nearestPassages(db: Db, vector: number[], count: number): Promise<Passage[]> {
-  const { kind, slug, title, text, embedding } = passages;
-  return db.select({ kind, slug, title, text }).from(passages)
-    .orderBy(asc(cosineDistance(embedding, vector))).limit(count);
+/**
+ * The passages of these documents whose meaning is closest to the question's, closest first. Others
+ * are ignored: an overlapping question can still save a card that was hidden a moment ago.
+ */
+export async function nearestPassages(
+  db: Db,
+  vector: number[],
+  count: number,
+  docs: Doc[],
+): Promise<Passage[]> {
+  const { kind, slug, title, text, embedding, hash } = passages;
+  try {
+    return await db.select({ kind, slug, title, text }).from(passages)
+      .where(inArray(hash, docs.map((doc) => doc.hash)))
+      .orderBy(asc(cosineDistance(embedding, vector))).limit(count);
+  } catch (error) {
+    throw withoutDetails(error, 'Searching the passages'); // the vector stands for the question
+  }
 }

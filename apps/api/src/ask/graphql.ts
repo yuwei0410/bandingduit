@@ -11,7 +11,7 @@ export const askTypeDefs = /* GraphQL */ `
     UNKNOWN
     "See problems: the question was not accepted, or a limit was reached."
     REFUSED
-    "The AI service was asleep and needs a little longer. This did not count as a question."
+    "The AI service was asleep and needs a little longer. Asking again soon should work."
     WAKING
     UNAVAILABLE
   }

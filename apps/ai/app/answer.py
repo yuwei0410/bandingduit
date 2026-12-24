@@ -29,7 +29,7 @@ SCHEMA: dict[str, object] = {
 
 class Source(BaseModel):
     title: Annotated[str, Field(max_length=200)]
-    text: Annotated[str, Field(max_length=20_000)]
+    text: Annotated[str, Field(max_length=100_000)]  # the table of all cards is long
 
 
 class Answer(BaseModel):

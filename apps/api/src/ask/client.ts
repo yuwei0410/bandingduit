@@ -47,6 +47,7 @@ export function readAiConfig(env: NodeJS.ProcessEnv): AiConfig | undefined {
   return undefined;
 }
 
+const healthy = z.object({ ok: z.literal(true) });
 const vector = z.array(z.number());
 const indexed = z.object({
   documents: z.array(z.object({ passages: z.array(z.object({ text: z.string(), vector })) })),
@@ -86,8 +87,9 @@ export function createAiClient({ url, secret }: AiConfig, pauseMs = PAUSE_MS): A
           redirect: 'error',
           signal: AbortSignal.any([signal, AbortSignal.timeout(HEALTH_TIMEOUT_MS)]),
         }).catch(() => undefined);
-        await response?.body?.cancel();
-        if (response?.ok) return;
+        // While a service starts, its hosting company can answer with a page of its own.
+        const answer: unknown = await response?.json().catch(() => undefined);
+        if (response?.ok && healthy.safeParse(answer).success) return;
         await new Promise((resolve) => setTimeout(resolve, pauseMs));
       }
       throw new AiError('The AI service did not wake up in time');

@@ -103,6 +103,31 @@ test('a card edited or hidden a moment ago counts at once', async () => {
   expect(given.find(({ title }) => title === 'Rimba Fuel')?.text).toContain('RM 987');
 });
 
+test('a passage left by an overlapping question about a hidden card is not used', async () => {
+  const ask = await start();
+  await ask();
+  const [old] = await db.select().from(passages).where(eq(passages.slug, 'awan-lite'));
+  await db.update(cards).set({ visible: false }).where(eq(cards.slug, 'awan-lite'));
+  // Another question, which read the card before it was hidden, saves it only now.
+  ai.questionVector = async () => {
+    await db.insert(passages).values(old);
+    return old.embedding;
+  };
+  await ask();
+  expect(JSON.stringify(ai.asked[1].passages)).not.toContain('Awan Lite');
+});
+
+test('a failing search does not log the numbers that stand for the question', async () => {
+  ai.questionVector = async () => [0.123456, 2, 3]; // the wrong size, so the database refuses
+  const api = await listen(createApp(db, admin, undefined, ai));
+  apis.push(api);
+  const { errors } = await api.ask(MUTATION, await visitorPass(), { question: QUESTION });
+  expect(errors?.[0].extensions?.code).toBe('INTERNAL_SERVER_ERROR');
+  const log = inspect(logged, { depth: 9 });
+  expect(log).toContain('Searching the passages failed');
+  expect(log).not.toContain('0.123456');
+});
+
 test('an unknown answer has no sources', async () => {
   ai.reply = async () => ({ answer: null, sources: [] });
   expect(await (await start())()).toEqual({ ...nothing, status: 'UNKNOWN' });
@@ -173,7 +198,8 @@ test('the whole question ends at the deadline', async () => {
   await new Promise<void>((resolve) => slow.listen(0, '127.0.0.1', resolve));
   const url = `http://127.0.0.1:${(slow.address() as AddressInfo).port}`;
   const ask = createAsk(db, createAiClient({ url, secret: 'x'.repeat(32) }), 200);
-  expect(await ask('visitor-1', QUESTION)).toMatchObject({ status: 'UNAVAILABLE' });
+  expect(await ask('visitor-1', QUESTION)).toMatchObject({ status: 'WAKING' }); // worth another try
+  expect(await uses()).toHaveLength(1); // something may have been spent
   slow.closeAllConnections();
   slow.close();
 });

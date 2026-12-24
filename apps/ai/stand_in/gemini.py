@@ -45,14 +45,16 @@ async def generate(
         raise HTTPException(403)
     passages, _, question = body["contents"][0]["parts"][0]["text"].rpartition("\n\nQuestion: ")
     wanted = _long_words(question)
-    best, most = {"found": False, "answer": "", "sources": []}, 0
+    best: dict[str, Any] = {"found": False, "answer": "", "sources": []}
+    most = (0, 0)
     for passage in re.split(r"\n\n(?=Passage \d+: )", passages):
         title, _, text = passage.partition("\n")
         shared = len(wanted & _long_words(passage))
-        if shared > most:
+        score = (shared, -len(passage))  # the shorter one says it more precisely
+        if shared and score > most:
             sentence = re.split(r"(?<=[.!?])\s", text)[0]
             number = int(title.split(":")[0].removeprefix("Passage "))
             best = {"found": True, "answer": f"Stand-in answer: {sentence}", "sources": [number]}
-            most = shared
+            most = score
     parts = [{"text": json.dumps(best)}]
     return {"candidates": [{"content": {"parts": parts}, "finishReason": "STOP"}]}
