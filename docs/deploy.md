@@ -159,3 +159,16 @@ Admin was turned on the same day. Checked on the live site:
 - Signed-out visitors who open an edit page are sent back to the Admin page.
 - Lighthouse was not repeated on the live site after admin was turned on.
 - One hidden test card, Awan Lite Test, is left in the admin list.
+
+The callback form (stage 3) went live the same day. Checked on the live site:
+
+- A request with made-up details arrived in Discord, and the owner could reveal its phone and email.
+- The demo admin sees only the three made-up samples and has no reveal buttons, while a visitor's
+  request is saved.
+- The API refuses to list requests for anyone who is not signed in.
+- The `upkeep` job was started by hand in Vercel and succeeded. Nothing was 30 days old yet, so the
+  deleting itself is only covered by the automated tests.
+- Browser tests: 10 passed and 8 that change data were skipped. 2 admin tests fail on the live site
+  only, because they expect 12 cards and Awan Lite Test makes 13.
+- Not checked yet: the first automatic `upkeep` run, due 25 December at about 3 am Malaysian time.
+- Lighthouse was not repeated on the live site after stage 3.
