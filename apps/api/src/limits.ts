@@ -1,7 +1,8 @@
 import { GraphQLError, Kind, type SelectionSetNode, type ValidationRule } from 'graphql';
 
 // The API is public and runs on a small free server, so one request must stay small.
-export const MAX_BODY_BYTES = 10_000;
+// The longest guide, 8,000 characters of up to 3 bytes, still fits.
+export const MAX_BODY_BYTES = 32_000;
 export const MAX_SELECTIONS = 300;
 
 /** Counts what a query asks for, expanding fragments each time they are used. */

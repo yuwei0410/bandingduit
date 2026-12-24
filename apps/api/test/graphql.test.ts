@@ -85,7 +85,7 @@ test('an oversized request is refused', async () => {
   const response = await fetch(`${base}/graphql`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ query: '{ cards { slug } }', padding: 'x'.repeat(20_000) }),
+    body: JSON.stringify({ query: '{ cards { slug } }', padding: 'x'.repeat(40_000) }),
   });
   expect(response.status).toBe(413);
 });
