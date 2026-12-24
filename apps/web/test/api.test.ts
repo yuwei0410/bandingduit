@@ -75,3 +75,9 @@ test('pages are tagged so an edit can refresh them', async () => {
   await settle(fetchCards());
   expect(fetchMock.mock.calls[0][1]).toMatchObject({ next: { revalidate: 300, tags: ['cards'] } });
 });
+
+test('a card page has a tag of its own, so that hiding it can remove it at once', async () => {
+  fetchMock.mockImplementation(async () => Response.json({ data: { card: null } }));
+  await settle(fetchCard('awan-lite'));
+  expect(fetchMock.mock.calls[0][1]).toMatchObject({ next: { tags: ['cards', 'cards:awan-lite'] } });
+});

@@ -82,34 +82,58 @@ test.describe('the owner', () => {
   });
 
   test('hides a card and brings it back', async ({ page }) => {
+    const ownPage = async () => (await page.goto('/cards/rimba-fuel'))?.status();
+    // An earlier run may have left an old "not found" page for one more visit.
+    await expect(async () => expect(await ownPage()).toBe(200)).toPass({ timeout: 20_000 });
     for (const [shown, count] of [[false, 11], [true, 12]] as const) {
       await page.goto('/admin/cards/rimba-fuel');
       await page.getByLabel('Show on the website').setChecked(shown);
       await save(page);
       const row = page.getByRole('listitem').filter({ hasText: 'Rimba Fuel' });
       await expect(row).toHaveText(shown ? 'Rimba Fuel' : 'Rimba FuelHidden');
+      // The very next visitor must not see a hidden card any more.
+      if (!shown) expect(await ownPage()).toBe(404);
       await eventually(page, '/cards', () =>
         expect(page.getByRole('article')).toHaveCount(count, { timeout: 500 }));
     }
   });
 
-  test('adds a guide, and code in it is shown as plain text', async ({ page }) => {
+  test('adds a pasted guide: every line is a paragraph, and code is plain text', async ({ page }) => {
     const title = `Test guide ${Date.now()}`;
     await page.goto('/admin/new-guide');
     await page.getByLabel('Title').fill(title);
     await page.getByLabel('Short description').fill('A test.');
-    await page.getByLabel('Text', { exact: true }).fill('First.\n\n<script>alert(1)</script>');
+    await page.getByLabel('Text', { exact: true }).fill('First.\nSecond.\n\n<script>alert(1)</script>');
     page.on('dialog', () => { throw new Error('The script ran'); });
     await save(page);
     const path = `/guides/${title.toLowerCase().replaceAll(' ', '-')}`;
     await eventually(page, path, () =>
       expect(page.getByText('<script>alert(1)</script>')).toBeVisible({ timeout: 500 }));
+    await expect(page.getByText('First.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Second.', { exact: true })).toBeVisible();
 
     await page.goto(`/admin${path}`);
     await page.getByLabel('Show on the website').uncheck();
     await save(page);
     await eventually(page, '/guides', () =>
       expect(page.getByRole('link', { name: title })).toHaveCount(0, { timeout: 500 }));
+  });
+
+  test('a slow save is explained, and nothing can be typed that would be lost', async ({ page }) => {
+    await page.goto('/admin/new-guide');
+    await expect(page.getByText('Hidden items can still be read in the demo admin.')).toBeVisible();
+    await page.getByLabel('Title').fill('Never saved'); // the other fields are empty
+    await page.route('**/admin/new-guide', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 6_000));
+      await route.continue();
+    });
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+    await expect(page.getByLabel('Title')).toBeDisabled();
+    await expect(page.getByText('Waking up the service.')).toBeVisible({ timeout: 5_500 });
+    await expect(page.getByText('Please fix the marked fields.')).toBeVisible();
+    await expect(page.getByLabel('Title')).toBeEnabled();
+    await expect(page.getByLabel('Title')).toHaveValue('Never saved');
   });
 
   test('mistakes and an ended session never lose what was typed', async ({ page, context }) => {

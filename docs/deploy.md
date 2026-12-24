@@ -51,6 +51,8 @@ Until this is done, the Admin page says it is not set up and the rest of the sit
    password manager.
    - Render: the `bandingduit-api` service, **Environment**, add `SESSION_SECRET`.
      `ADMIN_GITHUB_IDS` should be there already, with the value `95084348`. If not, add it.
+     Choose the save option that also deploys, and wait until the service shows **Live**.
+   - Do not use the example secret from `.env.example`: it is public, so anyone could sign in as you.
    - Vercel: the project's **Settings**, **Environment Variables**, add `SESSION_SECRET` with the
      same value, for **Production** only.
 2. **Tell GitHub about the website.** On GitHub: your photo, **Settings**, **Developer settings**,
@@ -58,12 +60,19 @@ Until this is done, the Admin page says it is not set up and the rest of the sit
    - Homepage URL: `https://bandingduit.vercel.app`
    - Authorization callback URL: `https://bandingduit.vercel.app/api/auth/callback`
    - Leave **Device Flow** off.
-3. Press **Generate a new client secret**. In Vercel, for **Production** only, add
-   `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
+3. GitHub now shows the app's page, with its **Client ID** near the top. Press **Generate a new
+   client secret** and copy it straight away: GitHub shows it only once. In Vercel, for
+   **Production** only, add them as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
 4. Open the API's `/health` address to wake it, then redeploy the website in Vercel. Settings only
    count from the next deployment.
 
-To sign everyone out at once, change `SESSION_SECRET` in both places.
+Then check it: open **Admin** at the bottom of the website, look at the demo admin and sign out,
+sign in with GitHub, change a card's short description, see it on the card's page after a refresh
+or two, and change it back.
+
+Anyone can read hidden cards and guides in the demo admin, so never put private text in them.
+
+To sign everyone out at once, change `SESSION_SECRET` in both places and redeploy both.
 
 ## Check it works
 

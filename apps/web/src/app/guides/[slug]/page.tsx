@@ -23,7 +23,8 @@ export default async function GuidePage({ params }: Props) {
   return (
     <article className="prose">
       <h1>{guide.title}</h1>
-      {guide.body.split('\n\n').map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+      {/* Text pasted from Word has one line break between paragraphs, not an empty line. */}
+      {guide.body.split(/\n+/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
       <p><Link href="/guides">Back to all guides</Link></p>
     </article>
   );

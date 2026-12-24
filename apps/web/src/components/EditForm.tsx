@@ -42,15 +42,27 @@ export function EditForm({ save, values, readOnly, children }: Props) {
       {readOnly && (
         <p className="message">Demo admin: you can look, but not change anything.</p>
       )}
-      <fieldset disabled={readOnly}>
+      {/* Locked while saving: anything typed after pressing Save would not be saved. */}
+      <fieldset disabled={readOnly || pending}>
         {children(state)}
         <label className="check">
-          <input type="checkbox" name="visible" defaultChecked={'visible' in values} />
+          <input
+            type="checkbox"
+            name="visible"
+            defaultChecked={'visible' in values}
+            aria-describedby="visible-hint"
+          />
           Show on the website
         </label>
+        <p className="hint" id="visible-hint">Hidden items can still be read in the demo admin.</p>
       </fieldset>
       <div role="alert">
         {state.message && !pending && <p className="message bad">{state.message}</p>}
+      </div>
+      <div role="status">
+        {pending && (
+          <p className="message slow">Waking up the service. This can take a minute.</p>
+        )}
       </div>
       <p className="row">
         {!readOnly && (

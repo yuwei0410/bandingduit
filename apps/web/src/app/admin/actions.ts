@@ -66,6 +66,8 @@ async function save(
   }
   // Visitors keep seeing the last good page until the new one is ready.
   revalidateTag(tag, 'max');
+  // But the page of something hidden must be gone for the very next visitor.
+  if (!input.visible) revalidateTag(`${tag}:${result.slug}`, { expire: 0 });
   redirect(`/admin?saved=${result.slug}`);
 }
 

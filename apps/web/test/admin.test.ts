@@ -93,6 +93,20 @@ test('a saved guide refreshes the guide pages', async () => {
   expect(sent('mutation')[0].variables).toMatchObject({ slug: 'old' });
 });
 
+test('a hidden card or guide leaves the website at once, not after one more visitor', async () => {
+  answer(() => result('old'));
+  const card = form(CARD);
+  card.delete('visible'); // browsers leave out a box that is not ticked
+  await settle(saveCard('old', NO_STATE, card));
+  const guide = form(GUIDE);
+  guide.delete('visible');
+  await settle(saveGuide('old', NO_STATE, guide));
+  expect(revalidateTag.mock.calls).toEqual([
+    ['cards', 'max'], ['cards:old', { expire: 0 }],
+    ['guides', 'max'], ['guides:old', { expire: 0 }],
+  ]);
+});
+
 test('problems come back beside the typed values, and nothing is refreshed', async () => {
   answer(() => result(null, [{ field: 'name', message: 'Taken.' }]));
   expect((await save()).value).toEqual({

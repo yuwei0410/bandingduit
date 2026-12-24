@@ -50,6 +50,9 @@ footer { margin-top: 2rem; border-top: 1px solid var(--line); font-size: 0.9rem;
 .field :is(input, select, textarea) { width: 100%; padding: 0.5rem; border: 1px solid var(--muted); border-radius: 0.3rem; background: #fff; color: var(--ink); opacity: 1; font: inherit; }
 .field [aria-invalid='true'] { border-color: var(--bad); }
 .field p { margin: 0; font-size: 0.875rem; }
-.hint { color: var(--muted); }
+.hint { margin: 0; color: var(--muted); font-size: 0.875rem; }
 .problem { color: var(--bad); }
 button:disabled { opacity: 0.6; cursor: default; }
+/* Only shown when saving takes longer than usual. */
+.slow { visibility: hidden; animation: appear 0s 4s forwards; }
+@keyframes appear { to { visibility: visible; } }

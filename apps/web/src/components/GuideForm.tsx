@@ -29,7 +29,7 @@ export function GuideForm({ save, readOnly = false, guide, visible = true }: Pro
           <Field
             name="body"
             label="Text"
-            hint="Plain text, up to 8,000 characters. Leave an empty line between paragraphs."
+            hint="Plain text, up to 8,000 characters. Each new line starts a paragraph."
             state={state}
           >
             {(field) => <textarea {...field} rows={16} />}
