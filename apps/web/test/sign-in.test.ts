@@ -80,14 +80,14 @@ test('login sends the visitor to GitHub, asking for nothing private', async () =
 });
 
 test('coming back from GitHub signs the visitor in', async () => {
-  githubAnswers({ access_token: 'github-token' }, { id: 95084348, login: 'yuwei0410' });
+  githubAnswers({ access_token: 'github-token' }, { id: 149868963, login: 'yuwei0410' });
   const { state, cookie } = await start();
   const response = await comeBack(`code=abc&state=${state}`, cookie.value);
 
   expect(goesTo(response)).toBe('/admin');
   const session = response.cookies.get('session')!;
   expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: 'lax', path: '/' });
-  expect((await read(session.value)).payload).toMatchObject({ sub: '95084348', login: 'yuwei0410' });
+  expect((await read(session.value)).payload).toMatchObject({ sub: '149868963', login: 'yuwei0410' });
   expect(response.cookies.get('signin')).toMatchObject({ value: '', maxAge: 0 });
   expect(JSON.stringify([...response.headers])).not.toContain('github-token');
 

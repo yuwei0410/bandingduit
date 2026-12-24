@@ -16,4 +16,4 @@ services:
       - key: SESSION_SECRET # the same value as in Vercel
         sync: false
       - key: ADMIN_GITHUB_IDS # public account numbers, separated by commas
-        value: "95084348"
+        value: "149868963"

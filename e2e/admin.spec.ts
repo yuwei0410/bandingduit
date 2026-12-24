@@ -64,7 +64,7 @@ test('admin fits a phone and is kept out of search engines', async ({ page }) =>
 
 test.describe('the owner', () => {
   test.skip(!isLocal, 'These tests edit content, so they never run against the live site.');
-  test.beforeEach(({ context }) => signIn(context, '95084348', 'yuwei0410'));
+  test.beforeEach(({ context }) => signIn(context, '149868963', 'yuwei0410'));
 
   test('edits a card and visitors see it', async ({ page }) => {
     await page.goto('/admin/cards/awan-lite');

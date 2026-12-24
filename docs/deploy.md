@@ -50,7 +50,7 @@ Until this is done, the Admin page says it is not set up and the rest of the sit
 1. **A secret for sessions.** Make a random password of 40 or more letters and digits with a
    password manager.
    - Render: the `bandingduit-api` service, **Environment**, add `SESSION_SECRET`.
-     `ADMIN_GITHUB_IDS` should be there already, with the value `95084348`. If not, add it.
+     `ADMIN_GITHUB_IDS` should be there already, with the value `149868963`. If not, add it.
      Choose the save option that also deploys, and wait until the service shows **Live**.
    - Do not use the example secret from `.env.example`: it is public, so anyone could sign in as you.
    - Vercel: the project's **Settings**, **Environment Variables**, add `SESSION_SECRET` with the

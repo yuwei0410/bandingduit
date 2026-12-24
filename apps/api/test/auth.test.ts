@@ -13,11 +13,11 @@ test('the owner, the demo and a stranger get their roles', async () => {
 });
 
 test.each<[string, () => string | null | Promise<string>]>([
-  ['expired', () => sessionFor('95084348', 'yuwei0410', { expires: '-1m' })],
-  ['no expiry', () => sessionFor('95084348', 'yuwei0410', { expires: null })],
-  ['wrong secret', () => sessionFor('95084348', 'yuwei0410', { secret: 'x'.repeat(40) })],
-  ['wrong audience', () => sessionFor('95084348', 'yuwei0410', { audience: 'other' })],
-  ['unsigned', () => `Bearer ${new UnsecuredJWT({ login: 'yuwei0410' }).setSubject('95084348')
+  ['expired', () => sessionFor('149868963', 'yuwei0410', { expires: '-1m' })],
+  ['no expiry', () => sessionFor('149868963', 'yuwei0410', { expires: null })],
+  ['wrong secret', () => sessionFor('149868963', 'yuwei0410', { secret: 'x'.repeat(40) })],
+  ['wrong audience', () => sessionFor('149868963', 'yuwei0410', { audience: 'other' })],
+  ['unsigned', () => `Bearer ${new UnsecuredJWT({ login: 'yuwei0410' }).setSubject('149868963')
     .setIssuer('bandingduit-web').setAudience('bandingduit-api').setExpirationTime('8h').encode()}`],
   ['junk', () => 'Bearer junk'],
   ['nothing', () => null],
