@@ -9,7 +9,8 @@ About four steps, all on free plans. Button names on these sites may differ slig
 
 1. Sign up at <https://neon.com> with your GitHub account.
 2. Create a project named `bandingduit`, region **Singapore**.
-3. Press **Connect** and copy the connection string (it starts with `postgresql://`).
+3. Press **Connect**, turn **Connection pooling** off, and copy the connection string (it starts
+   with `postgresql://`).
    Keep it for step 2 only.
 
 ## 2. API (Render)
@@ -44,9 +45,9 @@ After this, changes arrive through pull requests.
 
 ## Check it works
 
-- [ ] The API `/health` address shows `{"ok":true}`.
-- [ ] The website's Credit cards page shows 12 cards.
-- [ ] Leave it for 20 minutes, then open the Credit cards page again. It should appear quickly,
+- [x] The API `/health` address shows `{"ok":true}`.
+- [x] The website's Credit cards page shows 12 cards.
+- [x] Leave it for 20 minutes, then open the Credit cards page again. It should appear quickly,
       although the API is asleep.
 
 ## If it does not work
@@ -60,4 +61,15 @@ After this, changes arrive through pull requests.
 
 ## Results
 
-Not deployed yet. Add the two web addresses and the date here, and to the README.
+Online since 24 December 2026, all on free plans.
+
+- Website (Vercel): <https://bandingduit.vercel.app>
+- API (Render): <https://bandingduit-api.onrender.com/health>
+- Database: Neon, Singapore
+
+Checked on the live site that day:
+
+- All 12 card pages and 5 guides open, and all 5 browser tests pass.
+- Lighthouse, one run per page on 4 pages: performance 98 to 99, accessibility 100.
+- After 21 minutes without visitors, the Credit cards page opened in 0.3 seconds. The API was asleep
+  and took 23 seconds to wake.
