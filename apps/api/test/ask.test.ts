@@ -128,6 +128,19 @@ test('a failing search does not log the numbers that stand for the question', as
   expect(log).not.toContain('0.123456');
 });
 
+test('a browser that wakes the API is sent on to wake the AI service', async () => {
+  const on = await listen(createApp(db, admin, undefined, ai));
+  const off = await listen(createApp(db, admin));
+  apis.push(on, off);
+  const wake = (base: string) => fetch(new URL('/wake', base), { redirect: 'manual' });
+  const sentOn = await wake(on.base);
+  expect(sentOn.status).toBe(307);
+  expect(sentOn.headers.get('location')).toBe(ai.healthUrl);
+  expect(sentOn.headers.get('access-control-allow-origin')).toBe('*');
+  const stays = await wake(off.base);
+  expect([stays.status, await stays.json()]).toEqual([200, { ok: true }]);
+});
+
 test('an unknown answer has no sources', async () => {
   ai.reply = async () => ({ answer: null, sources: [] });
   expect(await (await start())()).toEqual({ ...nothing, status: 'UNKNOWN' });

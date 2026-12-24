@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { AskForm } from '@/components/AskForm';
+import { WakeOnUse } from '@/components/WakeOnUse';
+import { wakeAddress } from '@/lib/wake';
 
 export const maxDuration = 240; // two sleeping services wake up one after the other
 export const metadata: Metadata = {
@@ -16,7 +18,7 @@ export default function AskPage() {
         For adults only. Please do not type personal details: questions go to Google, which may use
         them to improve its products.
       </p>
-      <AskForm />
+      <WakeOnUse url={wakeAddress('/wake')}><AskForm /></WakeOnUse>
     </section>
   );
 }

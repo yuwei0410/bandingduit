@@ -18,6 +18,7 @@ type Asked = { question: string; passages: { title: string; text: string }[] };
 export class FakeAi implements AiClient {
   indexed: Doc[][] = [];
   asked: Asked[] = [];
+  healthUrl = 'https://ai.test/health';
   wake: AiClient['wake'] = async () => {};
   /** Runs before each group is indexed, and may fail. */
   beforeIndexing: () => Promise<void> | void = () => {};

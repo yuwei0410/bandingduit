@@ -138,6 +138,8 @@ npm run e2e
   next question, and nothing keeps the free services awake.
 - **The AI service has a public address but needs a secret**, because free Render services cannot
   receive private traffic.
+- **The visitor's browser wakes the sleeping services** when somebody clicks into the Ask or callback
+  form. Calls from our own servers did not always start them. The browser sends nothing that was typed.
 - **The Ask box is closed in the EEA, UK and Switzerland**, where Google allows only its paid service.
 - **Tests use a stand-in for Gemini**, so they are free and give the same result every time. Real
   answers are checked with `npm run eval -w @bandingduit/api`.

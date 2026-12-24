@@ -6,8 +6,11 @@ import type { Db } from './db/client';
 import { createApi } from './graphql';
 import { MAX_BODY_BYTES } from './limits';
 
-function sendJson(response: ServerResponse, status: number, body: unknown) {
-  response.writeHead(status, { 'content-type': 'application/json' });
+// Lets a visitor's browser see that its call woke the service. Used only where nothing is secret.
+const FOR_BROWSERS = { 'access-control-allow-origin': '*' };
+
+function sendJson(response: ServerResponse, status: number, body: unknown, headers = {}) {
+  response.writeHead(status, { 'content-type': 'application/json', ...headers });
   response.end(JSON.stringify(body));
 }
 
@@ -37,7 +40,15 @@ export function createApp(
   // eslint-disable-next-line @typescript-eslint/no-misused-promises
   return createServer(async (request, response) => {
     // Hosting providers poll this, so it must not wake the database.
-    if (request.url === '/health') return sendJson(response, 200, { ok: true });
+    if (request.url === '/health' || (request.url === '/wake' && !ai)) {
+      return sendJson(response, 200, { ok: true }, FOR_BROWSERS);
+    }
+    // Render did not start a sleeping service for calls from our own servers (24 December 2026), but
+    // it does for others. So a visitor's browser wakes this API, and from here the AI service.
+    if (request.url === '/wake' && ai) {
+      response.writeHead(307, { location: ai.healthUrl, 'cache-control': 'no-store', ...FOR_BROWSERS });
+      return void response.end();
+    }
 
     if (request.method === 'POST') {
       const body = await readBody(request).catch(() => undefined);

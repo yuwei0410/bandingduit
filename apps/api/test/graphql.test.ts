@@ -120,6 +120,7 @@ test('health answers without the database', async () => {
   const response = await fetch(`${base}/health`);
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ ok: true });
+  expect(response.headers.get('access-control-allow-origin')).toBe('*'); // visitors' browsers wake it
 });
 
 test('start fails with a clear message when DATABASE_URL is missing', () => {

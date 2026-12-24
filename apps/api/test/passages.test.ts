@@ -165,7 +165,8 @@ test('wake waits for the service', async () => {
 
 test('a loading page of the hosting company does not count as awake', async () => {
   const { client, stop } = await service([], 'Your service is starting');
-  await expect(client.wake(AbortSignal.timeout(100))).rejects.toThrow(AiError);
+  await expect(client.wake(AbortSignal.timeout(100)))
+    .rejects.toThrow('The AI service did not wake up in time (last answer: 200)');
   stop();
 });
 

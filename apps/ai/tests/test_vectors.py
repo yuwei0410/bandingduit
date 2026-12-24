@@ -72,7 +72,10 @@ def test_only_the_api_gets_in(settings: Settings, google: Google, header: str | 
 
 def test_health_and_no_public_description(service: TestClient, google: Google) -> None:
     del service.headers["authorization"]
-    assert service.get("/health").json() == {"ok": True}
+    health = service.get("/health")
+    assert health.json() == {"ok": True}
+    assert health.headers["access-control-allow-origin"] == "*"  # browsers of visitors wake it
+    assert "access-control-allow-origin" not in service.get("/docs").headers
     for path in ("/docs", "/redoc", "/openapi.json"):
         assert service.get(path).status_code == 401
     assert google.calls == []
