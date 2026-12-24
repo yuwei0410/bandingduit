@@ -14,7 +14,9 @@ interface Data {
   adminGuide: { visible: boolean; guide: Guide } | null;
 }
 
-export default async function EditGuidePage({ params }: PageProps<'/admin/guides/[slug]'>) {
+interface Props { params: Promise<{ slug: string }> }
+
+export default async function EditGuidePage({ params }: Props) {
   const { slug } = await params;
   const { viewer, adminGuide } = await adminPageData<Data>(
     `query ($slug: String!) { viewer { role login }

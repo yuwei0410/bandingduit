@@ -71,7 +71,9 @@ function List({ path, items }: { path: 'cards' | 'guides'; items: Item[] }) {
   );
 }
 
-export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
+interface Props { searchParams: Promise<Record<string, string | string[] | undefined>> }
+
+export default async function AdminPage({ searchParams }: Props) {
   const { problem, saved } = await searchParams;
   const session = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!session) {

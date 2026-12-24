@@ -15,7 +15,9 @@ interface Data {
   adminCard: { visible: boolean; card: Card } | null;
 }
 
-export default async function EditCardPage({ params }: PageProps<'/admin/cards/[slug]'>) {
+interface Props { params: Promise<{ slug: string }> }
+
+export default async function EditCardPage({ params }: Props) {
   const { slug } = await params;
   const { viewer, banks, adminCard } = await adminPageData<Data>(
     `query ($slug: String!) { viewer { role login } banks { slug name }
