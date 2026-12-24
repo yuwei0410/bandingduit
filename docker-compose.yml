@@ -17,7 +17,7 @@ services:
     environment:
       DATABASE_URL: postgres://postgres:postgres@db:5432/bandingduit
       SESSION_SECRET: &local-secret for-this-computer-only-never-used-online
-      ADMIN_GITHUB_IDS: '95084348'
+      ADMIN_GITHUB_IDS: '149868963'
     ports: ['127.0.0.1:4000:4000']
     depends_on:
       db: { condition: service_healthy }

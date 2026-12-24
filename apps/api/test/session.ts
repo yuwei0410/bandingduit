@@ -3,7 +3,7 @@ import type { AdminConfig } from '../src/auth';
 
 export const admin: AdminConfig = {
   sessionSecret: 'test-secret-that-is-long-enough-123',
-  ownerIds: ['95084348'],
+  ownerIds: ['149868963'],
 };
 
 interface Options { secret?: string; audience?: string; expires?: string | null }
@@ -18,6 +18,6 @@ export async function sessionFor(sub: string, login: string, options: Options = 
   return `Bearer ${await token.sign(new TextEncoder().encode(secret))}`;
 }
 
-export const ownerSession = () => sessionFor('95084348', 'yuwei0410');
+export const ownerSession = () => sessionFor('149868963', 'yuwei0410');
 export const demoSession = () => sessionFor('demo', 'demo');
 export const strangerSession = () => sessionFor('1', 'someone-else');

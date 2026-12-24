@@ -26,7 +26,7 @@
 
 | Question | Decision | Why |
 |---|---|---|
-| Who is the owner? | API setting `ADMIN_GITHUB_IDS`, comma-separated numeric GitHub IDs. `render.yaml` sets it to `95084348` (`yuwei0410`) | Usernames can be renamed and reused; IDs cannot. The ID is public |
+| Who is the owner? | API setting `ADMIN_GITHUB_IDS`, comma-separated numeric GitHub IDs. `render.yaml` sets it to `149868963` (`yuwei0410`) | Usernames can be renamed and reused; IDs cannot. The ID is public |
 | What does sign-in ask GitHub for? | No scope: public ID and username only. The GitHub token is used once and dropped | Least access |
 | Can the demo admin see hidden items? | Yes, labelled "Hidden" | Shows the feature. The owner must not put private text in a hidden item |
 | When do edits appear publicly? | `revalidateTag(tag, 'max')`: the next visitor may still see the old page once, then the new one | Keeps the last good page if the API is down; `updateTag` would not |
@@ -114,7 +114,7 @@ test('without a secret the public site still works', ...) // createApp(db): card
 ```
 
 - [ ] **Step 3:** Run and see them fail. Implement. All pass, and the stage 1 API tests still pass.
-- [ ] **Step 4:** `render.yaml`: `ADMIN_GITHUB_IDS` with value `"95084348"`, `SESSION_SECRET` with `sync: false`. Commit.
+- [ ] **Step 4:** `render.yaml`: `ADMIN_GITHUB_IDS` with value `"149868963"`, `SESSION_SECRET` with `sync: false`. Commit.
 
 ### Task 3: The API can save
 
