@@ -145,3 +145,13 @@ test('start explains a database it cannot reach, without printing the password',
   expect(result.stderr).toContain('ECONNREFUSED');
   expect(result.stderr + result.stdout).not.toContain('s3cretpw');
 });
+
+test('other websites cannot read the API from a browser', async () => {
+  const response = await fetch(`${base}/graphql`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: 'https://example.com' },
+    body: JSON.stringify({ query: '{ cards { slug } }' }),
+  });
+  expect(response.status).toBe(200);
+  expect(response.headers.get('access-control-allow-origin')).toBeNull();
+});

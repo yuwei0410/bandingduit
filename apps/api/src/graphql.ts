@@ -55,6 +55,7 @@ const hideError: typeof maskError = (error, message, isDev) => {
 export const createApi = (db: Db) =>
   createYoga({
     graphqlEndpoint: '/graphql',
+    cors: false, // only the website's server and the query explorer call this
     maskedErrors: { maskError: hideError },
     plugins: [queryLimits],
     schema: createSchema({
