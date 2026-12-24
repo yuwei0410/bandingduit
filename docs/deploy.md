@@ -26,7 +26,8 @@ The database tables and sample cards are created automatically when the API star
 
 1. Sign up at <https://vercel.com> with your GitHub account, on the **Hobby** plan.
 2. **Add New**, then **Project**, and import `bandingduit`.
-3. Set **Root Directory** to `apps/web`.
+3. Set **Root Directory** to `apps/web`. Vercel may suggest `apps/api`, which is the wrong one.
+   The project type (Next.js) is set in `apps/web/vercel.json`.
 4. Add an environment variable named `API_URL` whose value is the Render address
    followed by `/graphql`.
 5. Deploy. The API must be awake, so open its `/health` address just before.
