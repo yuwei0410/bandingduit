@@ -16,8 +16,8 @@ _PRIVATE = re.compile(
             _START + r"\d{6}[- ]?\d{2}[- ]?\d{4}(?!\d)",  # Malaysian IC number
             _START + r"(?:\d{4}[- ]?){3}\d{4}(?!\d)",  # payment card
             _START + rf"\(?0[1-9](?:{_GAP}\d){{7,9}}(?!\d)",  # phone, as dialled in Malaysia
-            # phone with a country code: +65 9123 4567, 60 12-345 6789, +60 (0)12 345 6789
-            _START + rf"(?:\+|60{_GAP}(?:0\)? ?)?)[1-9](?:{_GAP}\d){{7,11}}(?!\d)",
+            # phone with a country code: +65 9123 4567, 60 12-345 6789, 0060 (0)12 345 6789
+            _START + rf"(?:\+|00|60{_GAP}(?:0\)? ?)?)[1-9](?:{_GAP}\d){{7,11}}(?!\d)",
             r"\d{9,}",  # any other long number
         ]
     )

@@ -1,5 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { inspect } from 'node:util';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { AiError, createAiClient, readAiConfig } from '../src/ask/client';
@@ -181,7 +182,7 @@ test('errors say what happened and never repeat the question', async () => {
   for (const failure of failures) {
     const error = await failure.catch((reason: unknown) => reason);
     expect(error).toBeInstanceOf(AiError);
-    expect(JSON.stringify([(error as Error).message, (error as Error).cause])).not.toContain('private');
+    expect(inspect(error)).not.toContain('private');
   }
   odd.stop();
 });
@@ -196,7 +197,7 @@ test('fewer documents back than were sent is a failure', async () => {
 test('AI settings are checked and never printed', () => {
   const log = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const read = (AI_URL?: string, AI_SECRET?: string) =>
-    readAiConfig({ AI_URL, AI_SECRET } as unknown as NodeJS.ProcessEnv);
+    readAiConfig({ AI_URL, AI_SECRET });
   expect(read('https://ai.example.com/', secret)).toEqual({ url: 'https://ai.example.com', secret });
   expect(read('http://ai:8000', secret)).toEqual({ url: 'http://ai:8000', secret });
   expect(log).not.toHaveBeenCalled();

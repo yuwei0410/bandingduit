@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { AiClient } from './ask/client';
 import type { AdminConfig } from './auth';
 import type { Announcer } from './callback/announce';
 import type { Db } from './db/client';
@@ -25,8 +26,13 @@ function readBody(request: IncomingMessage): Promise<Buffer | undefined> {
   });
 }
 
-export function createApp(db: Db, admin?: AdminConfig, announcer?: Announcer): Server {
-  const api = createApi(db, admin, announcer);
+export function createApp(
+  db: Db,
+  admin?: AdminConfig,
+  announcer?: Announcer,
+  ai?: AiClient,
+): Server {
+  const api = createApi(db, admin, announcer, ai);
   // Safe without a catch: readBody errors are handled below and the GraphQL library answers its own.
   // eslint-disable-next-line @typescript-eslint/no-misused-promises
   return createServer(async (request, response) => {

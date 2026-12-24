@@ -1,3 +1,5 @@
+import { createAiClient, readAiConfig } from './ask/client';
+import { deleteOldUses } from './ask/uses';
 import { readAdminConfig } from './auth';
 import { createAnnouncer, readWebhookConfig } from './callback/announce';
 import { deleteOldRequests } from './callback/repo';
@@ -22,6 +24,7 @@ async function main() {
     await runMigrations(db);
     await seed(db);
     await deleteOldRequests(db);
+    await deleteOldUses(db);
   } catch (error) {
     throw new Error(`Could not set up the database. Check DATABASE_URL.\nReason: ${reason(error)}`);
   }
@@ -29,7 +32,9 @@ async function main() {
   const port = Number(process.env.PORT ?? 4000);
   const webhook = readWebhookConfig(process.env);
   const announcer = webhook && createAnnouncer(db, webhook);
-  const server = createApp(db, readAdminConfig(process.env), announcer);
+  const aiConfig = readAiConfig(process.env);
+  const ai = aiConfig && createAiClient(aiConfig);
+  const server = createApp(db, readAdminConfig(process.env), announcer, ai);
   server.listen(port, () => console.log(`API listening on port ${port}`));
   void announcer?.run(); // messages left from before the restart
 
