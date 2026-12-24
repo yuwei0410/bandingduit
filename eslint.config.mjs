@@ -7,6 +7,7 @@ export default defineConfig([
     '**/.next/',
     '**/next-env.d.ts',
     'apps/api/drizzle/',
+    'apps/ai/', // Python, checked by npm run check:ai
     '.lighthouseci/',
     'playwright-report/',
     'test-results/',

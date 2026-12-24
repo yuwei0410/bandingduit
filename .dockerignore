@@ -1,6 +1,10 @@
 **/node_modules
 **/.next
 **/test
+**/tests
+**/.venv
+**/__pycache__
+**/.*_cache
 **/.env
 **/.env.*
 .git

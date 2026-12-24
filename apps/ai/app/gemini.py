@@ -1,0 +1,73 @@
+"""The only code that talks to Google. Its errors never hold what was sent."""
+
+import asyncio
+from typing import Any, Literal
+
+import httpx
+
+from app.settings import Settings
+
+# Changing either means that everything must be indexed again: raise INDEX_VERSION in the API.
+EMBEDDING_MODEL = "gemini-embedding-2"
+DIMENSIONS = 768
+
+TIMEOUT_SECONDS = 20.0
+
+
+class GeminiError(Exception):
+    """Google gave no usable answer: its free limit is reached, or something else failed."""
+
+    def __init__(self, reason: Literal["limit", "failed"]) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+class Gemini:
+    def __init__(
+        self, settings: Settings, client: httpx.AsyncClient, retry_pause: float = 2.0
+    ) -> None:
+        self._settings = settings
+        self._client = client
+        self._retry_pause = retry_pause
+
+    async def _post(self, model: str, method: str, body: dict[str, Any]) -> Any:
+        url = f"{self._settings.gemini_url}/v1beta/models/{model}:{method}"
+        headers = {"x-goog-api-key": self._settings.gemini_key}
+        for last_try in (False, True):
+            try:
+                response = await self._client.post(
+                    url, json=body, headers=headers, timeout=TIMEOUT_SECONDS
+                )
+            except httpx.HTTPError:
+                raise GeminiError("failed") from None
+            if response.status_code == 429:
+                raise GeminiError("limit")
+            if response.status_code in (500, 503) and not last_try:
+                await asyncio.sleep(self._retry_pause)  # Google is often busy for a moment
+                continue
+            if response.status_code != 200:
+                break
+            try:
+                return response.json()
+            except ValueError:
+                break
+        raise GeminiError("failed")
+
+    async def embed(self, texts: list[str]) -> list[list[float]]:
+        """One vector for each text, in the same order."""
+        requests = [
+            {
+                "model": f"models/{EMBEDDING_MODEL}",
+                "content": {"parts": [{"text": text}]},
+                "embedContentConfig": {"outputDimensionality": DIMENSIONS},
+            }
+            for text in texts
+        ]
+        answer = await self._post(EMBEDDING_MODEL, "batchEmbedContents", {"requests": requests})
+        try:
+            vectors = [[float(x) for x in item["values"]] for item in answer["embeddings"]]
+        except (KeyError, TypeError, ValueError):
+            raise GeminiError("failed") from None
+        if len(vectors) != len(texts) or any(len(vector) != DIMENSIONS for vector in vectors):
+            raise GeminiError("failed")
+        return vectors

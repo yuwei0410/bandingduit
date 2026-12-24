@@ -1,6 +1,6 @@
 // Runs the fast checks whenever Claude is about to finish. Exit code 2 sends Claude back to work.
 // API and browser tests need a database or the whole site, so those run in GitHub Actions instead.
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -14,6 +14,8 @@ const checks = [
   'npm run typecheck -w @bandingduit/web',
   'npm test -w @bandingduit/web',
 ];
+// The AI service is written in Python. Where its tool is not installed, GitHub Actions checks it.
+if (spawnSync('uv', ['--version'], { shell: true }).status === 0) checks.push('npm run check:ai');
 
 /** Identifies the current code, so unchanged code that already passed is not checked again. */
 function fingerprint() {
@@ -24,7 +26,7 @@ function fingerprint() {
   const hash = createHash('sha256');
   for (const file of [...new Set(list.split('\0'))].sort()) {
     const full = path.join(root, file);
-    if (!/\.(tsx?|mjs|json)$/.test(file) || !existsSync(full)) continue;
+    if (!/\.(tsx?|mjs|json|py|toml)$|uv\.lock$/.test(file) || !existsSync(full)) continue;
     hash.update(file).update('\0').update(readFileSync(full)).update('\0');
   }
   return hash.digest('hex');

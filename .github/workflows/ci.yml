@@ -30,6 +30,9 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # Part of this job because the branch rule on GitHub only waits for "test" and "e2e".
+      - run: pipx install uv
+      - run: npm run check:ai
 
   e2e:
     needs: test

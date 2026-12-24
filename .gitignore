@@ -11,3 +11,6 @@ test-results/
 playwright-report/
 .lighthouseci/
 .vercel/
+.venv/
+__pycache__/
+.*_cache/
