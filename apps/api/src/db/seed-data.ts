@@ -18,7 +18,7 @@ function card(
   summary: string,
   perks: string[],
 ) {
-  const bank = slug.split('-')[0]!;
+  const bank = slug.split('-')[0];
   return {
     bank, slug, name, annualFeeRm, cashbackPercent, hasTravelPerks,
     minAnnualIncomeRm, interestRatePercent, summary, perks,
