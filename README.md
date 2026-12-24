@@ -11,9 +11,10 @@ A portfolio project: a Malaysian credit card comparison website.
 - Lists 12 made-up credit cards, with filters for annual fee, income, cashback and travel perks.
 - Compares up to 3 cards side by side.
 - Offers 5 short guides about using credit cards.
+- Has an admin area where the owner, signed in with GitHub, adds, edits and hides cards and guides.
+  Anyone can open a read-only demo of it from the bottom of every page.
 
-Planned next: an admin area with GitHub sign-in, a demo callback form with data masking and
-webhooks, and an AI question box (retrieval-augmented generation with pgvector).
+Planned next: a demo callback form with data masking and webhooks, and an AI question box (retrieval-augmented generation with pgvector).
 
 ## How it fits together
 
@@ -21,6 +22,7 @@ webhooks, and an AI question box (retrieval-augmented generation with pgvector).
 flowchart LR
   B[Browser] --> W[web: Next.js]
   W -->|GraphQL| A[api: Node]
+  W -.->|owner signs in| G[GitHub]
   A --> D[(Postgres)]
 ```
 
@@ -78,7 +80,9 @@ You also need [Node.js](https://nodejs.org/) 22 or newer.
    npm run lint
    ```
 
-The browser tests need the whole site running (`docker compose up`), then:
+The browser tests need the whole site running (`docker compose up`). They edit cards on your
+computer, put them back, and leave a hidden test guide behind. Against any other address the
+editing tests are skipped.
 
 ```bash
 npx playwright install chromium
@@ -94,5 +98,9 @@ npm run e2e
   visitors still get pages immediately.
 - **The website never shows a half-loaded list.** If the API fails, the previous page stays.
 - **Only the API touches the database**, so rules such as hiding a card live in one place.
+- **The API alone decides who may change things.** The website passes on a signed session that lasts
+  8 hours; hiding buttons is only a courtesy.
+- **Signing in asks GitHub for nothing private**, and GitHub's token is thrown away after one use.
+- **Nothing is deleted, only hidden**, so a mistake can be undone.
 - **Rates are stored as whole numbers** (basis points) to avoid rounding errors.
 - **Starting data is only added when missing**, so later edits survive a redeploy.

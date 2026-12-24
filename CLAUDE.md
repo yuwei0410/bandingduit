@@ -30,3 +30,10 @@ The owner relies on tests rather than reading code. Explain changes, choices and
 - After changing `schema.ts`, run `npm run db:generate -w @bandingduit/api` and commit the new SQL.
   Never edit a migration that is already on `main`: it runs by itself when the API starts.
 - Render redeploys the API from `main` once checks pass, so merging can change the live site.
+- Permission checks for admin live in `apps/api` (`requireOwner`, `requireReader`). Disabled buttons on
+  the website are only a courtesy.
+- The website may repeat a question to the API, but must send a change only once (`adminChange`).
+- Only `/admin` and `/api/auth` may read cookies: a public page that does is no longer prebuilt.
+- `SESSION_SECRET` must be the same in Render and Vercel. Never put its online value, or
+  `GITHUB_CLIENT_SECRET`, in the repository, logs or chat.
+- Browser tests that edit content run only against localhost. Never edit the live site to test.

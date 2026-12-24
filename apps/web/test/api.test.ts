@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { ApiError, fetchCard, fetchCards } from '../src/lib/api';
+import { fetchCard, fetchCards } from '../src/lib/api';
+import { ApiError } from '../src/lib/ask-api';
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -31,7 +32,7 @@ test('a failing API throws and never returns an empty list', async () => {
   const { value, error } = await settle(fetchCards());
   expect(value).toBeUndefined();
   expect(error).toBeInstanceOf(ApiError);
-  expect(fetchMock).toHaveBeenCalledTimes(3);
+  expect(fetchMock).toHaveBeenCalledTimes(6);
 });
 
 test('GraphQL errors throw', async () => {
@@ -58,4 +59,25 @@ test('a missing API_URL is reported', async () => {
   vi.stubEnv('API_URL', '');
   const { error } = await settle(fetchCards());
   expect((error as Error).message).toContain('API_URL');
+});
+
+test('keeps trying for 42 seconds while the API wakes', async () => {
+  const start = Date.now();
+  fetchMock.mockImplementation(async () =>
+    Date.now() - start < 40_000
+      ? new Response('', { status: 502 })
+      : Response.json({ data: { cards: [] } }));
+  expect((await settle(fetchCards())).value).toEqual([]);
+});
+
+test('pages are tagged so an edit can refresh them', async () => {
+  fetchMock.mockImplementation(async () => Response.json({ data: { cards: [] } }));
+  await settle(fetchCards());
+  expect(fetchMock.mock.calls[0][1]).toMatchObject({ next: { revalidate: 300, tags: ['cards'] } });
+});
+
+test('a card page has a tag of its own, so that hiding it can remove it at once', async () => {
+  fetchMock.mockImplementation(async () => Response.json({ data: { card: null } }));
+  await settle(fetchCard('awan-lite'));
+  expect(fetchMock.mock.calls[0][1]).toMatchObject({ next: { tags: ['cards', 'cards:awan-lite'] } });
 });

@@ -43,6 +43,37 @@ In the repository: **Settings**, **Branches**, add a rule for `main`, turn on
 **Require status checks to pass**, and select `test` and `e2e`.
 After this, changes arrive through pull requests.
 
+## 5. Turn on admin
+
+Until this is done, the Admin page says it is not set up and the rest of the site works as usual.
+
+1. **A secret for sessions.** Make a random password of 40 or more letters and digits with a
+   password manager.
+   - Render: the `bandingduit-api` service, **Environment**, add `SESSION_SECRET`.
+     `ADMIN_GITHUB_IDS` should be there already, with the value `95084348`. If not, add it.
+     Choose the save option that also deploys, and wait until the service shows **Live**.
+   - Do not use the example secret from `.env.example`: it is public, so anyone could sign in as you.
+   - Vercel: the project's **Settings**, **Environment Variables**, add `SESSION_SECRET` with the
+     same value, for **Production** only.
+2. **Tell GitHub about the website.** On GitHub: your photo, **Settings**, **Developer settings**,
+   **OAuth Apps**, **New OAuth App** (or **Register a new application**).
+   - Homepage URL: `https://bandingduit.vercel.app`
+   - Authorization callback URL: `https://bandingduit.vercel.app/api/auth/callback`
+   - Leave **Device Flow** off.
+3. GitHub now shows the app's page, with its **Client ID** near the top. Press **Generate a new
+   client secret** and copy it straight away: GitHub shows it only once. In Vercel, for
+   **Production** only, add them as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
+4. Open the API's `/health` address to wake it, then redeploy the website in Vercel. Settings only
+   count from the next deployment.
+
+Then check it: open **Admin** at the bottom of the website, look at the demo admin and sign out,
+sign in with GitHub, change a card's short description, see it on the card's page after a refresh
+or two, and change it back.
+
+Anyone can read hidden cards and guides in the demo admin, so never put private text in them.
+
+To sign everyone out at once, change `SESSION_SECRET` in both places and redeploy both.
+
 ## Check it works
 
 - [x] The API `/health` address shows `{"ok":true}`.
@@ -57,6 +88,10 @@ After this, changes arrive through pull requests.
   starting "Reason" says what went wrong.
 - **Vercel build says "Could not reach the API":** check that `API_URL` ends in `/graphql`, open the
   API's `/health` address to wake it, then redeploy.
+- **Admin says it is not set up:** `SESSION_SECRET` is missing, shorter than 32 characters, or not
+  the same in Render and Vercel. Redeploy the website after changing it.
+- **Admin says your account is not on the owner list:** `ADMIN_GITHUB_IDS` in Render must hold your
+  GitHub account number, not your username.
 - **GitHub shows a red cross:** open the run and copy the failing part to Claude.
 
 ## Results

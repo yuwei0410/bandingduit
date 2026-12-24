@@ -1,4 +1,4 @@
-# For running on your own computer. The password here is not used anywhere online.
+# For running on your own computer. The passwords here are not used anywhere online.
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -16,6 +16,8 @@ services:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     environment:
       DATABASE_URL: postgres://postgres:postgres@db:5432/bandingduit
+      SESSION_SECRET: &local-secret for-this-computer-only-never-used-online
+      ADMIN_GITHUB_IDS: '95084348'
     ports: ['127.0.0.1:4000:4000']
     depends_on:
       db: { condition: service_healthy }
@@ -28,6 +30,7 @@ services:
     build: { context: ., dockerfile: apps/web/Dockerfile }
     environment:
       API_URL: http://api:4000/graphql
+      SESSION_SECRET: *local-secret
     ports: ['127.0.0.1:3000:3000']
     depends_on:
       api: { condition: service_healthy }

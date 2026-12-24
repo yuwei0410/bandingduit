@@ -22,6 +22,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </nav>
         </header>
         <main>{children}</main>
+        <footer>
+          <Link href="/admin" prefetch={false}>Admin (demo available)</Link>
+        </footer>
       </body>
     </html>
   );
