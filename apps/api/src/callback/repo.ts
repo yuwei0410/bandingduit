@@ -12,7 +12,7 @@ const LONGEST_LIST = 100;
 const SAVING_LOCK = 1; // any fixed number that nothing else in this database uses
 
 /** Requests older than this are deleted, and are not shown while they wait for that. */
-const EXPIRY = sql`now() - interval '30 days'`;
+export const EXPIRY = sql`now() - interval '30 days'`;
 
 export interface CallbackResult { saved: boolean; problems: Problem[] }
 

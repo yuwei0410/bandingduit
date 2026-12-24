@@ -1,6 +1,7 @@
 import { requireOwner, requireReader, requireVisitor } from '../auth';
 import type { Db } from '../db/client';
 import type { Context } from '../graphql';
+import type { Announcer } from './announce';
 import { maskEmail, maskPhone } from './mask';
 import {
   deleteOldRequests, listRequests, revealContact, saveRequest, type StoredRequest,
@@ -53,7 +54,7 @@ export const callbackTypeDefs = /* GraphQL */ `
     requestCallback(input: CallbackInput!): CallbackResult!
     "The full details of one request. Every use is recorded."
     revealContact(id: ID!): Contact
-    "Deletes requests older than 30 days. The website asks for this once a day."
+    "Deletes requests older than 30 days and sends waiting messages. The website asks for this once a day."
     upkeep: Boolean!
   }
 `;
@@ -72,7 +73,7 @@ const masked = (request: StoredRequest) => ({
   })),
 });
 
-export const callbackResolvers = (db: Db) => ({
+export const callbackResolvers = (db: Db, announcer?: Announcer) => ({
   Query: {
     callbackRequests: async (_: unknown, _args: unknown, { viewer }: Context) => {
       requireReader(viewer);
@@ -81,9 +82,11 @@ export const callbackResolvers = (db: Db) => ({
     },
   },
   Mutation: {
-    requestCallback: (_: unknown, { input }: { input: unknown }, { visitor }: Context) => {
+    requestCallback: async (_: unknown, { input }: { input: unknown }, { visitor }: Context) => {
       requireVisitor(visitor);
-      return saveRequest(db, visitor, input);
+      const result = await saveRequest(db, visitor, input);
+      if (result.saved) void announcer?.run(); // the visitor does not wait for Discord
+      return result;
     },
     revealContact: (_: unknown, { id }: { id: string }, { viewer }: Context) => {
       requireOwner(viewer);
@@ -92,6 +95,7 @@ export const callbackResolvers = (db: Db) => ({
     upkeep: async (_: unknown, _args: unknown, { visitor }: Context) => {
       requireVisitor(visitor);
       await deleteOldRequests(db);
+      void announcer?.run();
       return true;
     },
   },

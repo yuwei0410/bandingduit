@@ -2,6 +2,7 @@ import { GraphQLError } from 'graphql';
 import { createSchema, createYoga, maskError, type Plugin } from 'graphql-yoga';
 import { adminResolvers, adminTypeDefs } from './admin/graphql';
 import { type AdminConfig, readViewer, readVisitor, type Viewer } from './auth';
+import type { Announcer } from './callback/announce';
 import { callbackResolvers, callbackTypeDefs } from './callback/graphql';
 import type { Db } from './db/client';
 import { limitSelections } from './limits';
@@ -58,7 +59,7 @@ const hideError: typeof maskError = (error, message, isDev) => {
   });
 };
 
-export const createApi = (db: Db, admin?: AdminConfig) =>
+export const createApi = (db: Db, admin?: AdminConfig, announcer?: Announcer) =>
   createYoga<object, Context>({
     graphqlEndpoint: '/graphql',
     cors: false, // only the website's server and the query explorer call this
@@ -73,7 +74,7 @@ export const createApi = (db: Db, admin?: AdminConfig) =>
     },
     schema: createSchema<Context>({
       typeDefs: [typeDefs, adminTypeDefs, callbackTypeDefs],
-      resolvers: [adminResolvers(db), callbackResolvers(db), {
+      resolvers: [adminResolvers(db), callbackResolvers(db, announcer), {
         Query: {
           cards: () => listCards(db),
           card: (_: unknown, { slug }: { slug: string }) => findCard(db, slug),

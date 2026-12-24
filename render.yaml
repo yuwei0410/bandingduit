@@ -15,5 +15,9 @@ services:
         sync: false
       - key: SESSION_SECRET # the same value as in Vercel
         sync: false
+      - key: DISCORD_WEBHOOK_URL # add it by hand: Render does not ask for it on an existing service
+        sync: false
+      - key: WEBHOOK_SECRET # signs the Discord messages; Render makes it up
+        generateValue: true
       - key: ADMIN_GITHUB_IDS # public account numbers, separated by commas
         value: "149868963"

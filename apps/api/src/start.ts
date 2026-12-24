@@ -1,4 +1,5 @@
 import { readAdminConfig } from './auth';
+import { createAnnouncer, readWebhookConfig } from './callback/announce';
 import { deleteOldRequests } from './callback/repo';
 import { createDb } from './db/client';
 import { runMigrations } from './db/migrate';
@@ -26,10 +27,16 @@ async function main() {
   }
 
   const port = Number(process.env.PORT ?? 4000);
-  const server = createApp(db, readAdminConfig(process.env));
+  const webhook = readWebhookConfig(process.env);
+  const announcer = webhook && createAnnouncer(db, webhook);
+  const server = createApp(db, readAdminConfig(process.env), announcer);
   server.listen(port, () => console.log(`API listening on port ${port}`));
+  void announcer?.run(); // messages left from before the restart
 
-  process.on('SIGTERM', () => server.close(() => void close()));
+  process.on('SIGTERM', () => {
+    announcer?.stop();
+    server.close(() => void close());
+  });
 }
 
 main().catch((error) => {
