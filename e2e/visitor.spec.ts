@@ -33,6 +33,38 @@ test('no more than 3 cards can be ticked', async ({ page }) => {
   await expect(page.getByLabel('Compare Ombak Online')).toBeEnabled();
 });
 
+test('ticked cards hidden by a filter can still be removed', async ({ page }) => {
+  await page.goto('/cards');
+  for (const name of ['Awan Lite', 'Ombak Online', 'Rimba Fuel']) {
+    await page.getByLabel(`Compare ${name}`).check();
+  }
+  await page.getByLabel('Travel perks').check();
+  await expect(page.getByLabel('Compare Awan Lite')).toHaveCount(0);
+  await expect(page.getByLabel('Compare Awan Miles')).toBeDisabled();
+  await expect(page.getByText('You can compare up to 3 cards.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Remove Awan Lite' }).click();
+  await expect(page.getByLabel('Compare Awan Miles')).toBeEnabled();
+  await expect(page.getByText('You can compare up to 3 cards.')).toBeHidden();
+});
+
+test('going back keeps ticks and filters', async ({ page }) => {
+  await page.goto('/cards');
+  await page.getByLabel('Travel perks').check();
+  await page.getByLabel('Your yearly income (RM)').fill('60,000');
+  await page.getByLabel('Compare Awan Miles').check();
+  const shown = await page.getByRole('article').count();
+  await page.getByRole('link', { name: /^Compare/ }).click();
+  await expect(page.getByRole('columnheader', { name: 'Awan Miles' })).toBeVisible();
+
+  await page.goBack();
+  await expect(page.getByLabel('Travel perks')).toBeChecked();
+  await expect(page.getByLabel('Your yearly income (RM)')).toHaveValue('60,000');
+  await expect(page.getByLabel('Compare Awan Miles')).toBeChecked();
+  await expect(page.getByRole('article')).toHaveCount(shown);
+  expect(page.url()).not.toContain('60');
+});
+
 test('unknown card shows not found', async ({ page }) => {
   expect((await page.goto('/cards/nope'))?.status()).toBe(404);
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();

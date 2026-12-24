@@ -1,19 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
+import {
+  type Choices, NO_FILTERS, readChoices, saveChoices, savedChoices, subscribe,
+} from '@/lib/choices';
 import { MAX_COMPARE } from '@/lib/compare';
 import { filterCards, formatRm, parseIncome } from '@/lib/filter';
 import type { Card } from '@/lib/types';
 
-const NO_FILTERS = { maxFee: '', income: '', cashbackOnly: false, travelOnly: false };
-
 export function CardList({ cards }: { cards: Card[] }) {
-  const [filters, setFilters] = useState(NO_FILTERS);
-  const [selected, setSelected] = useState<string[]>([]);
+  // The prebuilt page has no choices; the browser then adds the ones this tab remembers.
+  const saved = useSyncExternalStore(subscribe, savedChoices, () => '');
+  const { picked, ...filters } = readChoices(saved, cards);
+  const full = picked.length >= MAX_COMPARE;
+  const set = (change: Partial<Choices>) => saveChoices({ ...filters, picked, ...change });
   const toggle = (slug: string) =>
-    setSelected((old) => (old.includes(slug) ? old.filter((s) => s !== slug) : [...old, slug]));
-  const set = (change: Partial<typeof NO_FILTERS>) => setFilters((old) => ({ ...old, ...change }));
+    set({ picked: picked.includes(slug) ? picked.filter((s) => s !== slug) : [...picked, slug] });
 
   const shown = filterCards(cards, {
     maxAnnualFeeRm: parseIncome(filters.maxFee),
@@ -45,7 +48,7 @@ export function CardList({ cards }: { cards: Card[] }) {
             onChange={(e) => set({ travelOnly: e.target.checked })} />
           Travel perks
         </label>
-        <button type="button" onClick={() => setFilters(NO_FILTERS)}>Reset filters</button>
+        <button type="button" onClick={() => set(NO_FILTERS)}>Reset filters</button>
       </form>
 
       <p aria-live="polite">
@@ -72,8 +75,8 @@ export function CardList({ cards }: { cards: Card[] }) {
             </dl>
             <label className="check">
               <input type="checkbox" aria-label={`Compare ${card.name}`}
-                checked={selected.includes(card.slug)}
-                disabled={!selected.includes(card.slug) && selected.length >= MAX_COMPARE}
+                checked={picked.includes(card.slug)}
+                disabled={full && !picked.includes(card.slug)}
                 onChange={() => toggle(card.slug)} />
               Compare
             </label>
@@ -81,12 +84,23 @@ export function CardList({ cards }: { cards: Card[] }) {
         ))}
       </div>
 
-      {selected.length > 0 && (
-        <p className="compare-bar">
-          <Link href={`/compare?cards=${selected.join(',')}`} className="button">
-            Compare {selected.length} {selected.length === 1 ? 'card' : 'cards'}
+      {picked.length > 0 && (
+        <section className="compare-bar" aria-label="Cards to compare">
+          <Link href={`/compare?cards=${picked.join(',')}`} className="button">
+            Compare {picked.length} {picked.length === 1 ? 'card' : 'cards'}
           </Link>
-        </p>
+          {cards.filter((card) => picked.includes(card.slug)).map((card) => (
+            <button key={card.slug} type="button" className="chip"
+              aria-label={`Remove ${card.name}`} onClick={() => toggle(card.slug)}>
+              {card.name} <span aria-hidden="true">×</span>
+            </button>
+          ))}
+          {full && (
+            <p role="status">
+              You can compare up to {MAX_COMPARE} cards. Remove one to choose another.
+            </p>
+          )}
+        </section>
       )}
     </>
   );
