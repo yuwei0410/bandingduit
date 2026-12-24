@@ -103,6 +103,34 @@ value in Render.
 Old requests are deleted by a daily job in Vercel named `upkeep`. It is set in `apps/web/vercel.json`,
 starts working with the next deployment, and is part of the free plan.
 
+## 7. Turn on the Ask box
+
+Until this is done, the Ask box says it is not available and the rest of the site works as usual.
+**Do not set up billing with Google.** Without it the key can never cost money.
+
+1. **A free key.** On <https://aistudio.google.com> sign in, choose **Get API key**, then **Create API
+   key**. Treat it like a password.
+2. **The AI service.** In Render, the `bandingduit` Blueprint creates a second service named
+   `bandingduit-ai` after the merge, on the **Free** plan. If it is not there, open the Blueprint and
+   press **Manual Sync**. In its **Environment**:
+   - Add `GEMINI_API_KEY` with the key.
+   - Check that `AI_SECRET` is there. If not, copy the value from `bandingduit-api`; if that has none
+     either, make up 50 random letters and digits and add them to both.
+
+   Save and deploy. Open its address with `/health` on the end. You should see `{"ok":true}`.
+3. **Connect the two.** In `bandingduit-api`, **Environment**, add `AI_URL` with the exact address shown
+   at the top of `bandingduit-ai`, such as `https://bandingduit-ai.onrender.com`. Do not guess it: a
+   wrong address could belong to somebody else. Save and deploy.
+
+Then ask `Which card has the highest cashback?` on the website. The first question is the slowest,
+because all cards and guides are indexed then.
+
+If the key ever leaks, delete it in Google AI Studio, make a new one and replace the value in Render.
+
+Both services share 750 free hours a month. The AI service only wakes for questions, so this is
+plenty. If the hours ever run out, Render stops both until the next month. The website keeps showing
+its saved pages.
+
 ## Check it works
 
 - [x] The API `/health` address shows `{"ok":true}`.
@@ -132,6 +160,15 @@ starts working with the next deployment, and is part of the free plan.
 - **Requests in Admin say "Not on Discord yet":** look in the Render log. "Discord messages are off"
   means that a setting from step 6 is missing or wrong. "Discord answered 404" means that the webhook
   was deleted: make a new one. Anything else is tried again by itself, at the latest the next day.
+- **The Ask box says it is not available:** look in the Render log of `bandingduit-api`.
+  - "The Ask box is off": `AI_URL` or `AI_SECRET` is missing or wrong.
+  - "401 (wrong secret)": `AI_SECRET` is not the same in both services.
+  - "503 (not set up)": `GEMINI_API_KEY` is missing in `bandingduit-ai`.
+  - "502 (limit)": Google's free limit is used up. It works again by itself, at the latest the next day.
+  - "502 (failed)": Google refused or did not answer. Try again later. If it stays, the key may be
+    wrong, or Google may have retired a model: ask Claude to check.
+- **The Ask box keeps saying it is waking up:** open the `/health` address of `bandingduit-ai`. If it
+  does not answer after 2 minutes, `AI_URL` is wrong or the service has failed.
 - **GitHub shows a red cross:** open the run and copy the failing part to Claude.
 
 ## Results

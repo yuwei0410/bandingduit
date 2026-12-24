@@ -74,14 +74,15 @@ Browser -> web (Next.js, TypeScript)
            api (Node, TypeScript, GraphQL) ----> signed webhook -> Discord message
              |                  |
              v                  v
-   db (Postgres + pgvector) <- ai (Python, FastAPI) ----> Gemini
+   db (Postgres + pgvector)    ai (Python, FastAPI) ----> Gemini
 ```
 
 - **web:** public pages and admin screens. Card and guide pages are pre-built and cached, so they
   appear quickly even when the other services are asleep.
 - **api:** the only door to cards, guides and callback requests. Handles sign-in checks and masking.
-- **ai:** turns cards and guides into searchable vectors, finds the relevant ones for a question and
-  asks Gemini to answer from them. Only the api calls it.
+- **ai:** turns cards and guides into vectors and asks Gemini to answer from the relevant ones. Only
+  the api calls it. *Changed in stage 4:* the api stores and searches the vectors, so that it stays the
+  only door to the content and ai needs no database password.
 - **Local:** one Docker command starts everything.
 - **Repository:** one public GitHub repository holding all three services.
 

@@ -18,7 +18,7 @@ export default defineConfig([
     settings: { next: { rootDir: 'apps/web' } },
   },
   {
-    files: ['apps/*/{src,test}/**/*.{ts,tsx}'],
+    files: ['apps/*/{src,test,evals}/**/*.{ts,tsx}'],
     extends: [tseslint.configs.recommendedTypeChecked],
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },

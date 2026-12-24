@@ -16,8 +16,8 @@ A portfolio project: a Malaysian credit card comparison website.
 - Has a demo "Request a callback" form. The owner sees the requests with phone and email masked, can
   reveal them one at a time, and gets a Discord message for each. The demo admin shows made-up
   samples only.
-
-Planned next: an AI question box (retrieval-augmented generation with pgvector).
+- Has an Ask box (retrieval-augmented generation with pgvector and Gemini). It answers only from the
+  site's own cards and guides, links its sources, and says so when it does not know.
 
 ## How it fits together
 
@@ -26,7 +26,9 @@ flowchart LR
   B[Browser] --> W[web: Next.js]
   W -->|GraphQL| A[api: Node]
   W -.->|owner signs in| G[GitHub]
-  A --> D[(Postgres)]
+  A --> D[(Postgres + pgvector)]
+  A -->|shared secret| I[ai: Python]
+  I -->|redacted question| M[Gemini]
   A -->|signed webhook| C[Discord]
   V[Daily schedule] -.->|tidy up| W
 ```
@@ -35,6 +37,7 @@ flowchart LR
 |---|---|
 | `apps/web` | The website (Next.js, React, TypeScript) |
 | `apps/api` | The GraphQL API and the database code (Node, TypeScript, Drizzle) |
+| `apps/ai` | The AI service, the only part that talks to Gemini (Python, FastAPI) |
 | `e2e` | Tests that drive the website in a real browser |
 | `docs` | The design and the build plans |
 
@@ -47,7 +50,7 @@ docker compose up --build
 ```
 
 The first run takes a few minutes. Then open <http://localhost:3000>.
-Stop it with `Ctrl+C`.
+Stop it with `Ctrl+C`. The Ask box gives made-up "stand-in" answers here, so no key is needed.
 
 ## Run the tests
 
@@ -85,6 +88,13 @@ You also need [Node.js](https://nodejs.org/) 22 or newer.
    npm run lint
    ```
 
+   ```bash
+   npm run check:ai
+   ```
+
+   The last one checks the AI service and also needs [uv](https://docs.astral.sh/uv/), which fetches
+   Python by itself.
+
 The browser tests need the whole site running (`docker compose up`). They edit cards on your
 computer, put them back, and leave a hidden test guide and a few callback requests behind. Against
 any other address the tests that change something are skipped.
@@ -117,5 +127,19 @@ npm run e2e
 - **The webhook is signed** (HMAC-SHA256 over a timestamp and the message). Discord ignores the
   signature; it is there for a receiver that can check it.
 - **Requests are deleted after 30 days** by a daily schedule, which also wakes the sleeping API.
+- **The Ask box may only use the site's own text.** The API finds the closest passages and adds a table
+  of all cards, so "which has the highest cashback?" looks at every card. An answer that cannot name
+  its source is not shown.
+- **The AI service has no database.** It turns text into vectors and writes answers. What visitors may
+  see, such as hidden cards, stays the API's decision.
+- **Phone numbers, emails and IC numbers are removed from questions** before they go to Google, and
+  questions are never stored or logged.
+- **Passages are indexed when somebody asks**, and only what changed since. An edit counts from the
+  next question, and nothing keeps the free services awake.
+- **The AI service has a public address but needs a secret**, because free Render services cannot
+  receive private traffic.
+- **The Ask box is closed in the EEA, UK and Switzerland**, where Google allows only its paid service.
+- **Tests use a stand-in for Gemini**, so they are free and give the same result every time. Real
+  answers are checked with `npm run eval -w @bandingduit/api`.
 - **Rates are stored as whole numbers** (basis points) to avoid rounding errors.
 - **Starting data is only added when missing**, so later edits survive a redeploy.

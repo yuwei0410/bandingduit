@@ -7,9 +7,10 @@ The owner relies on tests rather than reading code. Explain changes, choices and
 - Lint, types: `npm run lint`, `npm run typecheck`
 - Web tests (no setup needed): `npm test -w @bandingduit/web`
 - API tests: `npm test -w @bandingduit/api`. They need Postgres and `TEST_DATABASE_URL`, and wipe that database.
+- AI service (Python, needs uv): `npm run check:ai`
 - One test file: `npm test -w @bandingduit/web -- test/filter.test.ts`
 - Whole site: `docker compose up --build`, then `npm run e2e` and `npm run lighthouse`
-- A Stop hook runs lint, types and web tests. API, browser and Lighthouse checks run in CI:
+- A Stop hook runs lint, types, web tests and, if uv is installed, the AI service's checks. API, browser and Lighthouse checks run in CI:
   if you could not run them locally, say so.
 
 # Product rules
@@ -34,6 +35,14 @@ The owner relies on tests rather than reading code. Explain changes, choices and
   the website are only a courtesy.
 - The website may repeat a question to the API, but must send a change only once (`adminChange`).
 - Only `/admin` and `/api/auth` may read cookies: a public page that does is no longer prebuilt.
+- Only `apps/ai` calls Gemini, and questions pass through `redact` first. Its Google project has no
+  billing, so it cannot cost money. Keep it that way.
+- A question to the Ask box is never stored or logged. `AiError` holds a status only.
+- Raise `INDEX_VERSION` in `apps/api/src/ask/documents.ts` after changing the embedding model or
+  `split.py`; otherwise old vectors stay.
+- `AI_URL` in Render must be our own service: it receives `AI_SECRET` and the questions.
+- Local and CI answers come from `apps/ai/stand_in`. Check real quality with
+  `npm run eval -w @bandingduit/api` (needs a Gemini key, wipes the test database).
 - Never log what visitors type, or a database error from saving it: Drizzle and Postgres repeat the
   values. `saveRequest` in `apps/api/src/callback/repo.ts` shows how.
 - The demo admin only ever sees `callback/samples.ts`, never a visitor's request, not even masked.

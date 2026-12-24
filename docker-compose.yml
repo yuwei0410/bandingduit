@@ -12,12 +12,27 @@ services:
       interval: 3s
       retries: 20
 
+  # Pretends to be Google's Gemini: made-up answers, but no key, no cost and no internet.
+  gemini:
+    build: &ai-build { context: ., dockerfile: apps/ai/Dockerfile }
+    command: uvicorn stand_in.gemini:app --host 0.0.0.0 --port 8080 --no-access-log
+
+  ai:
+    build: *ai-build
+    environment:
+      AI_SECRET: &ai-secret for-this-computer-only-between-api-and-ai
+      GEMINI_API_KEY: not-a-real-key
+      GEMINI_URL: http://gemini:8080
+    depends_on: [gemini]
+
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     environment:
       DATABASE_URL: postgres://postgres:postgres@db:5432/bandingduit
       SESSION_SECRET: &local-secret for-this-computer-only-never-used-online
       ADMIN_GITHUB_IDS: '149868963'
+      AI_URL: http://ai:8000
+      AI_SECRET: *ai-secret
     ports: ['127.0.0.1:4000:4000']
     depends_on:
       db: { condition: service_healthy }
