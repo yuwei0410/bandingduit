@@ -34,6 +34,11 @@ The owner relies on tests rather than reading code. Explain changes, choices and
   the website are only a courtesy.
 - The website may repeat a question to the API, but must send a change only once (`adminChange`).
 - Only `/admin` and `/api/auth` may read cookies: a public page that does is no longer prebuilt.
-- `SESSION_SECRET` must be the same in Render and Vercel. Never put its online value, or
-  `GITHUB_CLIENT_SECRET`, in the repository, logs or chat.
+- Never log what visitors type, or a database error from saving it: Drizzle and Postgres repeat the
+  values. `saveRequest` in `apps/api/src/callback/repo.ts` shows how.
+- The demo admin only ever sees `callback/samples.ts`, never a visitor's request, not even masked.
+- `revealContact` must write its record before it returns anything.
+- `/api/upkeep` is open to everyone on purpose. Keep it harmless to repeat.
+- `SESSION_SECRET` must be the same in Render and Vercel. Never put its online value,
+  `GITHUB_CLIENT_SECRET` or `DISCORD_WEBHOOK_URL` in the repository, logs or chat.
 - Browser tests that edit content run only against localhost. Never edit the live site to test.

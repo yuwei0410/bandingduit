@@ -13,8 +13,11 @@ A portfolio project: a Malaysian credit card comparison website.
 - Offers 5 short guides about using credit cards.
 - Has an admin area where the owner, signed in with GitHub, adds, edits and hides cards and guides.
   Anyone can open a read-only demo of it from the bottom of every page.
+- Has a demo "Request a callback" form. The owner sees the requests with phone and email masked, can
+  reveal them one at a time, and gets a Discord message for each. The demo admin shows made-up
+  samples only.
 
-Planned next: a demo callback form with data masking and webhooks, and an AI question box (retrieval-augmented generation with pgvector).
+Planned next: an AI question box (retrieval-augmented generation with pgvector).
 
 ## How it fits together
 
@@ -24,6 +27,8 @@ flowchart LR
   W -->|GraphQL| A[api: Node]
   W -.->|owner signs in| G[GitHub]
   A --> D[(Postgres)]
+  A -->|signed webhook| C[Discord]
+  V[Daily schedule] -.->|tidy up| W
 ```
 
 | Folder | What is in it |
@@ -81,8 +86,8 @@ You also need [Node.js](https://nodejs.org/) 22 or newer.
    ```
 
 The browser tests need the whole site running (`docker compose up`). They edit cards on your
-computer, put them back, and leave a hidden test guide behind. Against any other address the
-editing tests are skipped.
+computer, put them back, and leave a hidden test guide and a few callback requests behind. Against
+any other address the tests that change something are skipped.
 
 ```bash
 npx playwright install chromium
@@ -102,5 +107,15 @@ npm run e2e
   8 hours; hiding buttons is only a courtesy.
 - **Signing in asks GitHub for nothing private**, and GitHub's token is thrown away after one use.
 - **Nothing is deleted, only hidden**, so a mistake can be undone.
+- **Phone and email are masked in the API**, so the browser never receives them unless the owner
+  asks, and asking is recorded. Without the record, nothing is revealed.
+- **A visitor's internet address is never stored.** To limit how often one visitor can send the form,
+  the website passes on a keyed hash of it in a signed note, which also keeps other programs out.
+- **Pressing Send twice saves one request**, because the browser gives each form its own ID.
+- **Discord being down loses nothing.** Requests are saved first; messages wait in the database until
+  they are sent. They hold no personal details.
+- **The webhook is signed** (HMAC-SHA256 over a timestamp and the message). Discord ignores the
+  signature; it is there for a receiver that can check it.
+- **Requests are deleted after 30 days** by a daily schedule, which also wakes the sleeping API.
 - **Rates are stored as whole numbers** (basis points) to avoid rounding errors.
 - **Starting data is only added when missing**, so later edits survive a redeploy.

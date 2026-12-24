@@ -1,19 +1,5 @@
-import { type BrowserContext, expect, type Page, test } from '@playwright/test';
-import { SignJWT } from 'jose';
-
-// The same made-up secret as in docker-compose.yml. The live site has its own.
-const LOCAL_SECRET = 'for-this-computer-only-never-used-online';
-const site = process.env.BASE_URL ?? 'http://localhost:3000';
-const isLocal = ['localhost', '127.0.0.1'].includes(new URL(site).hostname);
-
-async function signIn(context: BrowserContext, id: string, login: string) {
-  const value = await new SignJWT({ login })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setSubject(id).setIssuer('bandingduit-web').setAudience('bandingduit-api')
-    .setIssuedAt().setExpirationTime('10m')
-    .sign(new TextEncoder().encode(LOCAL_SECRET));
-  await context.addCookies([{ name: 'session', value, url: site, httpOnly: true, sameSite: 'Lax' }]);
-}
+import { expect, type Page, test } from '@playwright/test';
+import { isLocal, signIn } from './session';
 
 const save = async (page: Page) => {
   await page.getByRole('button', { name: 'Save' }).click();
