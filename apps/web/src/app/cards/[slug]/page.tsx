@@ -39,6 +39,11 @@ export default async function CardPage({ params }: Props) {
         <dt>Minimum yearly income</dt>
         <dd>{formatRm(card.minAnnualIncomeRm)}</dd>
       </dl>
+      <p>
+        <Link href={`/request-callback?card=${card.slug}`}>
+          Request a callback about this card (demo)
+        </Link>
+      </p>
       <p><Link href="/cards">Back to all cards</Link></p>
     </article>
   );
