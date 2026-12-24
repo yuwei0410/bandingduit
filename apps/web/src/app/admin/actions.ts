@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import {
   adminChange, NotAllowedError, NothingSentError, SignedOutError,
 } from '@/lib/admin-api';
-import { type FormState, NO_ANSWER } from '@/lib/form-state';
+import { type FormState, NO_ANSWER, readForm, withProblems } from '@/lib/form-state';
 
 const MAX_INPUT_BYTES = 31_000; // the API refuses requests over 32,000
 
@@ -56,28 +56,15 @@ async function save(
   }
 
   if (result.slug === null) {
-    const general = result.problems.find(({ field }) => field === '');
-    const marked = result.problems.filter(({ field }) => field !== '');
-    return {
-      values,
-      problems: Object.fromEntries(marked.map(({ field, message }) => [field, message])),
-      message: general?.message ?? 'Nothing was saved yet. Please fix the marked fields.',
-    };
+    return withProblems(
+      values, result.problems, 'Nothing was saved yet. Please fix the marked fields.',
+    );
   }
   // Visitors keep seeing the last good page until the new one is ready.
   revalidateTag(tag, 'max');
   // But the page of something hidden must be gone for the very next visitor.
   if (!input.visible) revalidateTag(`${tag}:${result.slug}`, { expire: 0 });
   redirect(`/admin?saved=${result.slug}`);
-}
-
-function readForm(form: FormData): Record<string, string> {
-  const values: Record<string, string> = {};
-  for (const [name, value] of form) {
-    // Next.js adds fields of its own, which start with "$".
-    if (typeof value === 'string' && !name.startsWith('$')) values[name] = value;
-  }
-  return values;
 }
 
 export async function saveCard(

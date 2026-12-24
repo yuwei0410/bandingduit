@@ -1,4 +1,4 @@
-import { boolean, integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
+import { boolean, integer, pgTable, serial, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 export const banks = pgTable('banks', {
   id: serial('id').primaryKey(),
@@ -29,4 +29,24 @@ export const guides = pgTable('guides', {
   summary: text('summary').notNull(),
   body: text('body').notNull(),
   visible: boolean('visible').notNull().default(true),
+});
+
+export const callbackRequests = pgTable('callback_requests', {
+  id: uuid('id').primaryKey(), // chosen by the browser, so that sending twice saves once
+  name: text('name').notNull(),
+  phone: text('phone').notNull(), // digits only, such as 0123456789
+  email: text('email').notNull(),
+  cardId: integer('card_id').notNull().references(() => cards.id),
+  attempt: integer('attempt').notNull(), // which press of Send these details came from
+  visitor: text('visitor').notNull(), // a keyed hash, never the internet address
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  announcedAt: timestamp('announced_at', { withTimezone: true }), // empty until Discord has it
+});
+
+/** Who looked at the full phone and email of a request. Outlives the request on purpose. */
+export const contactReveals = pgTable('contact_reveals', {
+  id: serial('id').primaryKey(),
+  requestId: uuid('request_id').notNull(),
+  login: text('login').notNull(),
+  revealedAt: timestamp('revealed_at', { withTimezone: true }).notNull().defaultNow(),
 });

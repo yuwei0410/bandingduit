@@ -81,6 +81,28 @@ Anyone can read hidden cards and guides in the demo admin, so never put private 
 
 To sign everyone out at once, change `SESSION_SECRET` in both places and redeploy both.
 
+## 6. Turn on Discord messages
+
+The callback form works without this. Requests are saved and wait; their messages are sent once this
+is done.
+
+1. In Discord, make a server just for yourself: the **+** on the left, **Create My Own**.
+2. Open the settings of a channel in it (the cog beside its name), then **Integrations**,
+   **Webhooks**, **New Webhook**, and **Copy Webhook URL**. Anyone who has this address can post in
+   the channel, so treat it like a password: never put it in a chat or in the repository.
+3. In Render: the `bandingduit-api` service, **Environment**, add `DISCORD_WEBHOOK_URL` with that
+   address. `WEBHOOK_SECRET` should be there already, made up by Render. If not, add it with 50 random
+   letters and digits. Choose the save option that also deploys, and wait for **Live**.
+
+Then check it: send the form on the website with made-up details. A message appears in Discord within
+a minute or so. Open **Admin**, **Callback requests**, and press **Reveal phone and email**.
+
+If the Discord address ever leaks, delete the webhook in Discord, make a new one, and replace the
+value in Render.
+
+Old requests are deleted by a daily job in Vercel named `upkeep`. It is set in `apps/web/vercel.json`,
+starts working with the next deployment, and is part of the free plan.
+
 ## Check it works
 
 - [x] The API `/health` address shows `{"ok":true}`.
@@ -105,6 +127,11 @@ To sign everyone out at once, change `SESSION_SECRET` in both places and redeplo
 - **Admin says your account is not on the owner list:** `ADMIN_GITHUB_IDS` in Render must hold your
   GitHub account number, not your username. It is the `id` at <https://api.github.com/users/yuwei0410>.
   Change it in `render.yaml`, because Render copies the value from there.
+- **The callback form says it is not available:** `SESSION_SECRET` is missing or not the same in Render
+  and Vercel. See step 5.
+- **Requests in Admin say "Not on Discord yet":** look in the Render log. "Discord messages are off"
+  means that a setting from step 6 is missing or wrong. "Discord answered 404" means that the webhook
+  was deleted: make a new one. Anything else is tried again by itself, at the latest the next day.
 - **GitHub shows a red cross:** open the run and copy the failing part to Claude.
 
 ## Results

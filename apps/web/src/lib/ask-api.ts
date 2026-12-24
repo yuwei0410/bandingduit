@@ -13,6 +13,10 @@ export class SignedOutError extends ApiError {
 export class NotAllowedError extends ApiError {
   override name = 'NotAllowedError';
 }
+/** The API could not be reached before a change was sent, so nothing was changed. */
+export class NothingSentError extends ApiError {
+  override name = 'NothingSentError';
+}
 
 interface Answer<T> {
   data?: T | null;
@@ -69,4 +73,16 @@ export async function askPatiently<T>(
     }
   }
   throw new ApiError('Could not reach the API', { cause: lastError });
+}
+
+/** Sends a change exactly once, after making sure that the API is awake. */
+export async function changeOnce<T>(
+  mutation: string,
+  variables: Record<string, unknown>,
+  options: RequestInit,
+): Promise<T> {
+  await askPatiently('{ viewer { role } }', {}, options).catch((error: unknown) => {
+    throw new NothingSentError('API did not wake up', { cause: error });
+  });
+  return askOnce<T>(mutation, variables, options);
 }

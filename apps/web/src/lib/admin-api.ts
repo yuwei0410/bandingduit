@@ -1,16 +1,13 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { ApiError, askOnce, askPatiently, NotAllowedError, SignedOutError } from './ask-api';
+import {
+  askPatiently, changeOnce, NotAllowedError, NothingSentError, SignedOutError,
+} from './ask-api';
 import { SESSION_COOKIE } from './session';
 
-export { NotAllowedError, SignedOutError };
+export { NotAllowedError, NothingSentError, SignedOutError };
 
 export interface Viewer { role: 'OWNER' | 'DEMO' | 'NONE'; login: string | null }
-
-/** The API could not be reached before a change was sent, so nothing was changed. */
-export class NothingSentError extends ApiError {
-  override name = 'NothingSentError';
-}
 
 async function signedIn(): Promise<RequestInit> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
@@ -26,16 +23,12 @@ export async function adminRequest<T>(
   return askPatiently<T>(query, variables, await signedIn());
 }
 
-/** Sends a change exactly once, after making sure that the API is awake. */
+/** Changes something as the person who is signed in. It is never sent twice. */
 export async function adminChange<T>(
   mutation: string,
   variables: Record<string, unknown>,
 ): Promise<T> {
-  const options = await signedIn();
-  await askPatiently('{ viewer { role } }', {}, options).catch((error: unknown) => {
-    throw new NothingSentError('API did not wake up', { cause: error });
-  });
-  return askOnce<T>(mutation, variables, options);
+  return changeOnce<T>(mutation, variables, await signedIn());
 }
 
 /** For pages inside admin: people who may not see them are sent to its front page. */

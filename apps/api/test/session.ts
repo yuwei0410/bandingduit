@@ -21,3 +21,7 @@ export async function sessionFor(sub: string, login: string, options: Options = 
 export const ownerSession = () => sessionFor('149868963', 'yuwei0410');
 export const demoSession = () => sessionFor('demo', 'demo');
 export const strangerSession = () => sessionFor('1', 'someone-else');
+
+/** Vouches for a visitor the way the website does. */
+export const visitorPass = (sub = 'visitor-1', options: Options = {}) =>
+  sessionFor(sub, '', { audience: 'bandingduit-visitor', ...options });

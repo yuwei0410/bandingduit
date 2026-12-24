@@ -120,6 +120,7 @@ export default async function AdminPage({ searchParams }: Props) {
         <span>Signed in as {isOwner ? viewer.login : 'demo'}</span>
         <SignOut />
       </div>
+      <p><Link href="/admin/requests" prefetch={false}>Callback requests</Link></p>
       <h2>Credit cards</h2>
       {isOwner && <Link className="button" href="/admin/new-card">Add card</Link>}
       <List path="cards" items={cards} />

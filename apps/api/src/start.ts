@@ -1,4 +1,6 @@
 import { readAdminConfig } from './auth';
+import { createAnnouncer, readWebhookConfig } from './callback/announce';
+import { deleteOldRequests } from './callback/repo';
 import { createDb } from './db/client';
 import { runMigrations } from './db/migrate';
 import { seed } from './db/seed';
@@ -19,15 +21,22 @@ async function main() {
   try {
     await runMigrations(db);
     await seed(db);
+    await deleteOldRequests(db);
   } catch (error) {
     throw new Error(`Could not set up the database. Check DATABASE_URL.\nReason: ${reason(error)}`);
   }
 
   const port = Number(process.env.PORT ?? 4000);
-  const server = createApp(db, readAdminConfig(process.env));
+  const webhook = readWebhookConfig(process.env);
+  const announcer = webhook && createAnnouncer(db, webhook);
+  const server = createApp(db, readAdminConfig(process.env), announcer);
   server.listen(port, () => console.log(`API listening on port ${port}`));
+  void announcer?.run(); // messages left from before the restart
 
-  process.on('SIGTERM', () => server.close(() => void close()));
+  process.on('SIGTERM', () => {
+    announcer?.stop();
+    server.close(() => void close());
+  });
 }
 
 main().catch((error) => {

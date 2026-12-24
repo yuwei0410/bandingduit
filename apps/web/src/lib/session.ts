@@ -5,26 +5,39 @@ export const SESSION_COOKIE = 'session';
 const SESSION_SECONDS = 8 * 60 * 60;
 const MIN_SECRET_LENGTH = 32; // the API asks for the same
 
-const secret = () => process.env.SESSION_SECRET ?? '';
+export const secret = () => process.env.SESSION_SECRET ?? '';
+export const hasSecret = () => secret().length >= MIN_SECRET_LENGTH;
 
 /** Which ways of signing in have the settings they need. */
 export function signInReady(): { github: boolean; demo: boolean } {
-  const demo = secret().length >= MIN_SECRET_LENGTH;
+  const demo = hasSecret();
   const { GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET } = process.env;
   return { demo, github: demo && Boolean(GITHUB_CLIENT_ID && GITHUB_CLIENT_SECRET) };
 }
 
-/** Signs a note saying who this is. The API checks it and decides what they may do. */
-export function createSession({ id, login }: { id: string; login: string }): Promise<string> {
-  return new SignJWT({ login })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setSubject(id)
-    .setIssuer('bandingduit-web')
-    .setAudience('bandingduit-api')
-    .setIssuedAt()
-    .setExpirationTime(`${SESSION_SECONDS}s`)
-    .sign(new TextEncoder().encode(secret()));
+interface Note {
+  audience: 'bandingduit-api' | 'bandingduit-visitor';
+  subject: string;
+  seconds: number;
+  about?: { login: string };
 }
+
+/** Signs a note that the API can check. */
+export const signNote = ({ audience, subject, seconds, about }: Note): Promise<string> =>
+  new SignJWT({ ...about })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setSubject(subject)
+    .setIssuer('bandingduit-web')
+    .setAudience(audience)
+    .setIssuedAt()
+    .setExpirationTime(`${seconds}s`)
+    .sign(new TextEncoder().encode(secret()));
+
+/** A note saying who this is. The API checks it and decides what they may do. */
+export const createSession = ({ id, login }: { id: string; login: string }): Promise<string> =>
+  signNote({
+    audience: 'bandingduit-api', subject: id, seconds: SESSION_SECONDS, about: { login },
+  });
 
 /** True when this website signed the session and it has not ended. The API still decides alone. */
 export async function isCurrent(token: string): Promise<boolean> {

@@ -8,3 +8,29 @@ export interface FormState {
 export const NO_STATE: FormState = { values: {}, problems: {}, message: '' };
 
 export const NO_ANSWER = 'The service did not answer. Check the list before saving again.';
+export const NOT_CONFIRMED =
+  'The service did not answer. Press Send again: your request is only saved once.';
+
+/** What was typed, by field name. */
+export function readForm(form: FormData): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const [name, value] of form) {
+    // Next.js adds fields of its own, which start with "$".
+    if (typeof value === 'string' && !name.startsWith('$')) values[name] = value;
+  }
+  return values;
+}
+
+/** Puts each problem beside its field, and one without a field above the button. */
+export function withProblems(
+  values: Record<string, string>,
+  problems: { field: string; message: string }[],
+  otherwise: string,
+): FormState {
+  const marked = problems.filter(({ field }) => field !== '');
+  return {
+    values,
+    problems: Object.fromEntries(marked.map(({ field, message }) => [field, message])),
+    message: problems.find(({ field }) => field === '')?.message ?? otherwise,
+  };
+}
