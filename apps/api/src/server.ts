@@ -48,3 +48,17 @@ export function createApp(
     await api(request, response);
   });
 }
+
+/**
+ * Stops taking requests, lets running ones finish and then cuts what is left. Without the cut, one
+ * open connection that asks nothing keeps the process half alive, and nobody gets an answer.
+ */
+export function stopServer(server: Server, graceMs = 10_000): Promise<void> {
+  return new Promise((resolve) => {
+    const cut = setTimeout(() => server.closeAllConnections(), graceMs);
+    server.close(() => {
+      clearTimeout(cut);
+      resolve();
+    });
+  });
+}

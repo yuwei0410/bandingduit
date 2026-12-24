@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { AskForm } from '@/components/AskForm';
 
-export const maxDuration = 180; // two sleeping services wake up one after the other
+export const maxDuration = 240; // two sleeping services wake up one after the other
 export const metadata: Metadata = {
   title: 'Ask about cards and guides',
   description: 'Ask a question and get an answer from this demo site\'s made-up cards and guides.',

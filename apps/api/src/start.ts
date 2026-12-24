@@ -6,7 +6,7 @@ import { deleteOldRequests } from './callback/repo';
 import { createDb } from './db/client';
 import { runMigrations } from './db/migrate';
 import { seed } from './db/seed';
-import { createApp } from './server';
+import { createApp, stopServer } from './server';
 
 /** The underlying reason, for example "ECONNREFUSED ..." or "password authentication failed". */
 function reason(error: unknown): string {
@@ -40,7 +40,7 @@ async function main() {
 
   process.on('SIGTERM', () => {
     announcer?.stop();
-    server.close(() => void close());
+    void stopServer(server).then(close);
   });
 }
 
