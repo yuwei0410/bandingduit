@@ -3,6 +3,7 @@
 Its vectors only count words, so texts that share words are close. It needs no key and no internet.
 """
 
+import json
 import re
 from typing import Annotated, Any
 from zlib import crc32
@@ -29,3 +30,29 @@ async def embed(
         raise HTTPException(403)
     texts = [request["content"]["parts"][0]["text"] for request in body["requests"]]
     return {"embeddings": [{"values": vector_of(text)} for text in texts]}
+
+
+def _long_words(text: str) -> set[str]:
+    return set(re.findall(r"\w{5,}", text.lower()))
+
+
+@app.post("/v1beta/models/{model}:generateContent")
+async def generate(
+    body: Annotated[dict[str, Any], Body()], x_goog_api_key: Annotated[str, Header()] = ""
+) -> dict[str, Any]:
+    """Answers with the first sentence of the passage that shares the most words."""
+    if not x_goog_api_key:
+        raise HTTPException(403)
+    passages, _, question = body["contents"][0]["parts"][0]["text"].rpartition("\n\nQuestion: ")
+    wanted = _long_words(question)
+    best, most = {"found": False, "answer": "", "sources": []}, 0
+    for passage in re.split(r"\n\n(?=Passage \d+: )", passages):
+        title, _, text = passage.partition("\n")
+        shared = len(wanted & _long_words(passage))
+        if shared > most:
+            sentence = re.split(r"(?<=[.!?])\s", text)[0]
+            number = int(title.split(":")[0].removeprefix("Passage "))
+            best = {"found": True, "answer": f"Stand-in answer: {sentence}", "sources": [number]}
+            most = shared
+    parts = [{"text": json.dumps(best)}]
+    return {"candidates": [{"content": {"parts": parts}, "finishReason": "STOP"}]}

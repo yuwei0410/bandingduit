@@ -12,6 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from app.answer import Answer, Source, write_answer
 from app.gemini import Gemini, GeminiError
 from app.redact import redact
 from app.settings import Settings, read_settings
@@ -34,6 +35,10 @@ class Documents(BaseModel):
 
 class Asked(BaseModel):
     question: Question
+
+
+class AskedWithPassages(Asked):
+    passages: Annotated[list[Source], Field(min_length=1, max_length=8)]
 
 
 class Passage(BaseModel):
@@ -114,6 +119,10 @@ def create_app(
     async def question(body: Asked) -> Vector:
         text = f"task: question answering | query: {redact(body.question)}"
         return Vector(vector=(await gemini.embed([text]))[0])
+
+    @app.post("/answer")
+    async def answer(body: AskedWithPassages) -> Answer:
+        return await write_answer(gemini, redact(body.question), body.passages)
 
     return app
 

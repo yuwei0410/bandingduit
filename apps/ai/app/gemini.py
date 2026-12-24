@@ -12,6 +12,10 @@ EMBEDDING_MODEL = "gemini-embedding-2"
 DIMENSIONS = 768
 
 TIMEOUT_SECONDS = 20.0
+MAX_ANSWER_TOKENS = 2048  # includes what the model thinks before it writes
+
+# Google declines to answer some questions. That is an answer too, not a failure.
+DECLINED = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION", "LANGUAGE"}
 
 
 class GeminiError(Exception):
@@ -71,3 +75,30 @@ class Gemini:
         if len(vectors) != len(texts) or any(len(vector) != DIMENSIONS for vector in vectors):
             raise GeminiError("failed")
         return vectors
+
+    async def generate(
+        self, instructions: str, prompt: str, schema: dict[str, object]
+    ) -> str | None:
+        """The JSON text that Gemini wrote, or None when it declined."""
+        body = {
+            "systemInstruction": {"parts": [{"text": instructions}]},
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "responseMimeType": "application/json",
+                "responseSchema": schema,
+                "maxOutputTokens": MAX_ANSWER_TOKENS,
+            },
+        }
+        answer = await self._post(self._settings.gemini_model, "generateContent", body)
+        try:
+            if answer.get("promptFeedback", {}).get("blockReason"):
+                return None
+            candidate = answer["candidates"][0]
+            if candidate.get("finishReason") in DECLINED:
+                return None
+            if candidate.get("finishReason") != "STOP":
+                raise GeminiError("failed")  # cut off, so not complete
+            parts = candidate["content"]["parts"]
+            return "".join(part.get("text", "") for part in parts if not part.get("thought"))
+        except (AttributeError, IndexError, KeyError, TypeError):
+            raise GeminiError("failed") from None
