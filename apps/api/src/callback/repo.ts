@@ -1,12 +1,18 @@
-import { and, count, eq, gt, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, lte, sql } from 'drizzle-orm';
+import { z } from 'zod';
 import { type Problem, problemsIn } from '../admin/input';
 import type { Db } from '../db/client';
-import { callbackRequests, cards } from '../db/schema';
+import { callbackRequests, cards, contactReveals } from '../db/schema';
 import { callbackInput } from './input';
+import { formatPhone } from './mask';
 
 const HOURLY_LIMIT = 5; // per visitor
 const DAILY_LIMIT = 50; // for everyone together
+const LONGEST_LIST = 100;
 const SAVING_LOCK = 1; // any fixed number that nothing else in this database uses
+
+/** Requests older than this are deleted, and are not shown while they wait for that. */
+const EXPIRY = sql`now() - interval '30 days'`;
 
 export interface CallbackResult { saved: boolean; problems: Problem[] }
 
@@ -70,4 +76,56 @@ export async function saveRequest(
   } catch (error) {
     throw withoutDetails(error);
   }
+}
+
+/** A request as it is stored, with nothing masked. Never send this to a browser as it is. */
+export interface StoredRequest {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  cardName: string;
+  createdAt: Date;
+  announcedAt: Date | null;
+  reveals: { login: string; revealedAt: Date }[];
+}
+
+/** The newest requests and who looked at their details. */
+export async function listRequests(db: Db): Promise<StoredRequest[]> {
+  const { id, name, phone, email, createdAt, announcedAt } = callbackRequests;
+  const requests = await db
+    .select({ id, name, phone, email, createdAt, announcedAt, cardName: cards.name })
+    .from(callbackRequests)
+    .innerJoin(cards, eq(callbackRequests.cardId, cards.id))
+    .where(gt(createdAt, EXPIRY))
+    .orderBy(desc(createdAt))
+    .limit(LONGEST_LIST);
+  const reveals = await db.select().from(contactReveals)
+    .where(inArray(contactReveals.requestId, requests.map((request) => request.id)))
+    .orderBy(asc(contactReveals.revealedAt));
+  return requests.map((request) => ({
+    ...request,
+    reveals: reveals.filter(({ requestId }) => requestId === request.id),
+  }));
+}
+
+/** Gives the full details to the owner. Without a record of it, nothing is given. */
+export async function revealContact(
+  db: Db,
+  id: string,
+  login: string,
+): Promise<{ phone: string; email: string } | null> {
+  if (!z.uuid().safeParse(id).success) return null;
+  return db.transaction(async (tx) => {
+    const { phone, email, createdAt } = callbackRequests;
+    const [contact] = await tx.select({ phone, email }).from(callbackRequests)
+      .where(and(eq(callbackRequests.id, id), gt(createdAt, EXPIRY)));
+    if (!contact) return null;
+    await tx.insert(contactReveals).values({ requestId: id, login });
+    return { phone: formatPhone(contact.phone), email: contact.email };
+  });
+}
+
+export async function deleteOldRequests(db: Db): Promise<void> {
+  await db.delete(callbackRequests).where(lte(callbackRequests.createdAt, EXPIRY));
 }

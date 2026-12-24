@@ -164,8 +164,8 @@ test('a failing database never logs personal details', async () => {
   const { errors } = await ask(form());
   expect(errors?.[0]).toMatchObject({ message: 'Unexpected error.' });
   const log = inspect(logged, { depth: 20, showHidden: true });
-  expect(log).toContain('23514'); // the Postgres code for a refused row, enough to find the cause
   for (const secret of ['0123456789', 'aisyah@example.com', 'Aisyah Test']) {
     expect(log).not.toContain(secret);
   }
+  expect(log).toContain('23514'); // the Postgres code for a refused row, enough to find the cause
 });

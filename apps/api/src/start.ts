@@ -1,4 +1,5 @@
 import { readAdminConfig } from './auth';
+import { deleteOldRequests } from './callback/repo';
 import { createDb } from './db/client';
 import { runMigrations } from './db/migrate';
 import { seed } from './db/seed';
@@ -19,6 +20,7 @@ async function main() {
   try {
     await runMigrations(db);
     await seed(db);
+    await deleteOldRequests(db);
   } catch (error) {
     throw new Error(`Could not set up the database. Check DATABASE_URL.\nReason: ${reason(error)}`);
   }
