@@ -44,6 +44,8 @@ footer { margin-top: 2rem; border-top: 1px solid var(--line); font-size: 0.9rem;
 .admin-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 1rem; }
 .admin-list li + li { border-top: 1px solid var(--line); }
 .tag { padding: 0 0.5rem; border: 1px solid var(--muted); border-radius: 1rem; color: var(--muted); font-size: 0.8rem; }
+.requests { padding: 0; list-style: none; }
+.requests p { margin: 0.35rem 0; overflow-wrap: anywhere; }
 .edit { max-width: 42rem; }
 .edit fieldset { display: grid; gap: 1rem; margin: 0; padding: 0; border: 0; min-width: 0; }
 .field { display: grid; gap: 0.25rem; }
