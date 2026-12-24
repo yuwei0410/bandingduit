@@ -57,7 +57,7 @@ test.describe('sending', () => {
       await page.getByLabel('Mobile number').fill('123');
       await page.getByLabel('Email').fill('visitor@example.com');
       await page.getByRole('button', { name: 'Send' }).click();
-      await expect(page.getByText('Nothing was sent yet. Please fix the marked fields.')).toBeVisible();
+      await expect(page.getByText('Please fix the marked fields and press Send again.')).toBeVisible();
       await expect(page.getByLabel('Mobile number')).toHaveAttribute('aria-invalid', 'true');
       await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'false');
       await expect(page.getByLabel('Name')).toHaveValue(name);
@@ -91,8 +91,11 @@ test.describe('sending', () => {
     await page.getByLabel('Mobile number').fill('012-345 6789');
     await page.getByLabel('Email').fill('first@example.com');
     let lost = 0;
+    const attempts: (string | undefined)[] = [];
     await page.route('**/request-callback?card=awan-lite', async (route) => {
-      if (route.request().method() !== 'POST' || lost++) return route.continue();
+      if (route.request().method() !== 'POST') return route.continue();
+      attempts.push(/name="(?:_?\d+_)?attempt"\s+(\d+)/.exec(route.request().postData() ?? '')?.[1]);
+      if (lost++) return route.continue();
       await route.fetch(); // the website gets it, but its answer never arrives
       await route.abort();
     });
@@ -101,6 +104,7 @@ test.describe('sending', () => {
     await page.getByLabel('Email').fill('second@example.com');
     await page.getByRole('button', { name: 'Send' }).click();
     await expect(page.getByRole('heading', { name: 'Request sent' })).toBeVisible();
+    expect(attempts).toEqual(['1', '2']);
 
     await signIn(context, '149868963', 'yuwei0410');
     await page.goto('/admin/requests');

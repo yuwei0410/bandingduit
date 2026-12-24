@@ -4,6 +4,7 @@ CREATE TABLE "callback_requests" (
 	"phone" text NOT NULL,
 	"email" text NOT NULL,
 	"card_id" integer NOT NULL,
+	"attempt" integer NOT NULL,
 	"visitor" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"announced_at" timestamp with time zone

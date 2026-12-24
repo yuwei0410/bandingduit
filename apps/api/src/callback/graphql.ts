@@ -39,6 +39,8 @@ export const callbackTypeDefs = /* GraphQL */ `
   input CallbackInput {
     "Chosen by the browser. Sending the same one again corrects the request."
     id: ID!
+    "Counts the presses of Send, so that a late older copy cannot undo a correction."
+    attempt: Int!
     name: String!
     phone: String!
     email: String!

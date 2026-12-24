@@ -29,7 +29,7 @@ const MUTATION = `mutation ($input: CallbackInput!) {
   r: requestCallback(input: $input) { saved problems { field message } } }`;
 const form = (changes: object = {}) => ({
   id: randomUUID(), name: 'Aisyah Test', phone: '012-345 6789', email: 'aisyah@example.com',
-  cardSlug: 'awan-lite', ...changes,
+  cardSlug: 'awan-lite', attempt: 1, ...changes,
 });
 const ask = async (input: object, visitor = 'visitor-1') =>
   api.ask(MUTATION, await visitorPass(visitor), { input });
@@ -54,14 +54,16 @@ test('a request is saved', async () => {
   const [card] = await db.select().from(cards).where(eq(cards.slug, 'awan-lite'));
   expect(await rows()).toEqual([{
     id: input.id, name: 'Aisyah Test', phone: '0123456789', email: 'aisyah@example.com',
-    cardId: card.id, visitor: 'visitor-1', createdAt: expect.any(Date), announcedAt: null,
+    cardId: card.id, visitor: 'visitor-1', attempt: 1, createdAt: expect.any(Date), announcedAt: null,
   }]);
 });
 
 test.each([
   ['012-345 6789', '0123456789'], ['+60 12-345 6789', '0123456789'],
   ['60123456789', '0123456789'], ['+60 (0)12 345 6789', '0123456789'],
-  ['012.345.6789', '0123456789'], ['011-1234 5678', '01112345678'],
+  ['012.345.6789', '0123456789'], ['0060123456789', '0123456789'],
+  // Copied from a phone's contacts, with invisible marks around it.
+  ['\u202a+60 12-345 6789\u202c', '0123456789'], ['011-1234 5678', '01112345678'],
 ])('the phone number %s is understood', async (phone, stored) => {
   expect(await send({ phone })).toEqual(SAVED);
   expect((await rows())[0].phone).toBe(stored);
@@ -82,7 +84,7 @@ test('all mistakes are reported at once', async () => {
     name: 'Please fill this in.',
     phone: 'Enter a Malaysian mobile number, such as 012-345 6789.',
     email: 'Enter an email address, such as name@example.com.',
-    cardSlug: 'Choose a card from the list.',
+    cardSlug: 'This card is no longer offered. Please choose another.',
   });
   expect(await rows()).toEqual([]);
 });
@@ -95,20 +97,38 @@ test('too long details and a broken form ID are refused', async () => {
   expect(await send({ id: '7' })).toEqual(refused('', 'Please reload the page and try again.'));
 });
 
-test('a hidden card cannot be chosen', async () => {
+test('an email address copied with invisible marks is understood', async () => {
+  expect(await send({ email: '\u202aaisyah@example.com\u202c' })).toEqual(SAVED);
+  expect((await rows())[0].email).toBe('aisyah@example.com');
+});
+
+test('a hidden card cannot be chosen, and that is said', async () => {
+  expect(await send({ cardSlug: '' })).toEqual(refused('cardSlug', 'Choose a card from the list.'));
   await db.update(cards).set({ visible: false }).where(eq(cards.slug, 'awan-lite'));
-  expect(await send()).toEqual(refused('cardSlug', 'Choose a card from the list.'));
+  expect(await send())
+    .toEqual(refused('cardSlug', 'This card is no longer offered. Please choose another.'));
 });
 
 test('sending the same form again updates it, even at the limit', async () => {
   const id = randomUUID();
   await send({ id });
   for (let i = 0; i < 4; i++) await send();
-  expect(await send({ id, email: 'corrected@example.com', cardSlug: 'awan-miles' })).toEqual(SAVED);
+  expect(await send({
+    id, email: 'corrected@example.com', cardSlug: 'awan-miles', attempt: 2,
+  })).toEqual(SAVED);
   expect(await rows()).toHaveLength(5);
   const [row] = await db.select().from(callbackRequests).where(eq(callbackRequests.id, id));
   const [card] = await db.select().from(cards).where(eq(cards.slug, 'awan-miles'));
   expect(row).toMatchObject({ email: 'corrected@example.com', cardId: card.id });
+});
+
+test('an older copy that arrives late does not undo a correction', async () => {
+  const id = randomUUID();
+  await send({ id, email: 'corrected@example.com', attempt: 2 });
+  expect(await send({ id, email: 'wrong@example.com', attempt: 1 })).toEqual(SAVED);
+  expect(await rows()).toMatchObject([{ email: 'corrected@example.com' }]);
+  await send({ id, email: 'third@example.com', attempt: 3 });
+  expect(await rows()).toMatchObject([{ email: 'third@example.com' }]);
 });
 
 test('the sixth request in an hour is refused', async () => {
@@ -128,7 +148,7 @@ test('ten requests at the same moment still give five', async () => {
 test('the 51st request of the day is refused', async () => {
   const [{ id: cardId }] = await db.select().from(cards).limit(1);
   await db.insert(callbackRequests).values(Array.from({ length: 50 }, (_, i) => ({
-    id: randomUUID(), name: 'A', phone: '0123456789', email: 'a@example.com', cardId,
+    id: randomUUID(), name: 'A', phone: '0123456789', email: 'a@example.com', cardId, attempt: 1,
     visitor: `other-${i}`, createdAt: new Date(Date.now() - 23 * 60 * 60 * 1000),
   })));
   expect(await send()).toEqual(DAY_LIMIT);

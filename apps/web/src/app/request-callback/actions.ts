@@ -49,6 +49,7 @@ export async function requestCallback(_previous: FormState, form: FormData): Pro
       {
         input: {
           id: text('id') || randomUUID(),
+          attempt: Number(text('attempt')) || 1,
           name: text('name'),
           phone: text('phone'),
           email: text('email'),
@@ -63,8 +64,9 @@ export async function requestCallback(_previous: FormState, form: FormData): Pro
   }
 
   if (!result.saved) {
+    // Not "nothing was sent": an earlier press may have been saved.
     return withProblems(
-      values, result.problems, 'Nothing was sent yet. Please fix the marked fields.',
+      values, result.problems, 'Please fix the marked fields and press Send again.',
     );
   }
   redirect('/request-callback/thanks');

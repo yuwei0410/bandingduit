@@ -37,6 +37,7 @@ export const callbackRequests = pgTable('callback_requests', {
   phone: text('phone').notNull(), // digits only, such as 0123456789
   email: text('email').notNull(),
   cardId: integer('card_id').notNull().references(() => cards.id),
+  attempt: integer('attempt').notNull(), // which press of Send these details came from
   visitor: text('visitor').notNull(), // a keyed hash, never the internet address
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   announcedAt: timestamp('announced_at', { withTimezone: true }), // empty until Discord has it

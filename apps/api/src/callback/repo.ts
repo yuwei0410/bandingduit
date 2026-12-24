@@ -33,24 +33,37 @@ export async function saveRequest(
 ): Promise<CallbackResult> {
   const parsed = callbackInput.safeParse(input);
   const problems = parsed.success ? [] : problemsIn(parsed.error);
-  if (problems.some(({ field }) => field === 'id')) {
+  if (problems.some(({ field }) => field === 'id' || field === 'attempt')) {
     return refused({ field: '', message: 'Please reload the page and try again.' });
   }
   const cardSlug = (input as { cardSlug: string }).cardSlug;
   const [card] = await db.select({ id: cards.id }).from(cards)
     .where(and(eq(cards.slug, cardSlug), eq(cards.visible, true)));
-  if (!card) problems.push({ field: 'cardSlug', message: 'Choose a card from the list.' });
+  if (!card) {
+    problems.push({
+      field: 'cardSlug',
+      message: cardSlug
+        ? 'This card is no longer offered. Please choose another.' // hidden while the form was open
+        : 'Choose a card from the list.',
+    });
+  }
   if (!parsed.success || !card) return refused(...problems);
 
-  const { id, name, phone, email } = parsed.data;
-  const details = { name, phone, email, cardId: card.id };
+  const { id, attempt, name, phone, email } = parsed.data;
+  const details = { attempt, name, phone, email, cardId: card.id };
   try {
     return await db.transaction(async (tx) => {
       // One at a time, so that requests sent together cannot slip past the limits.
       await tx.execute(sql`select pg_advisory_xact_lock(${SAVING_LOCK})`);
-      const corrected = await tx.update(callbackRequests).set(details)
-        .where(eq(callbackRequests.id, id)).returning({ id: callbackRequests.id });
-      if (corrected.length) return SAVED;
+      const [earlier] = await tx.select({ attempt: callbackRequests.attempt })
+        .from(callbackRequests).where(eq(callbackRequests.id, id));
+      if (earlier) {
+        // An older copy can arrive late, after waiting for this API to wake up.
+        if (attempt >= earlier.attempt) {
+          await tx.update(callbackRequests).set(details).where(eq(callbackRequests.id, id));
+        }
+        return SAVED;
+      }
 
       const [{ today, thisHour }] = await tx.select({
         today: count(),

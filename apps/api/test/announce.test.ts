@@ -64,6 +64,7 @@ async function start(withAnnouncer?: Announcer): Promise<TestApi> {
 async function send(api: TestApi, cardSlug = 'awan-lite') {
   const input = {
     id: randomUUID(), name: 'Aisyah Test', phone: '0123456789', email: 'aisyah@example.com', cardSlug,
+    attempt: 1,
   };
   const { data } = await api.ask(
     'mutation ($input: CallbackInput!) { r: requestCallback(input: $input) { saved } }',
@@ -75,7 +76,7 @@ async function addWaiting(count: number, daysAgo = 0) {
   const [{ id: cardId }] = await db.select().from(cards).limit(1);
   await db.insert(callbackRequests).values(Array.from({ length: count }, () => ({
     id: randomUUID(), name: 'A', phone: '0123456789', email: 'a@example.com', cardId, visitor: 'v',
-    createdAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000),
+    attempt: 1, createdAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000),
   })));
 }
 const waiting = async () =>

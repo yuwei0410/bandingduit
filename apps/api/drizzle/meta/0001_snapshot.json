@@ -1,5 +1,5 @@
 {
-  "id": "a1228e5f-8529-4405-a6b7-060115b320b7",
+  "id": "90585c02-a88f-4f2c-a76c-080bd43e5c67",
   "prevId": "0c6ad43e-c4a1-4c19-997b-397ed21aa93e",
   "version": "7",
   "dialect": "postgresql",
@@ -73,6 +73,12 @@
         },
         "card_id": {
           "name": "card_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attempt": {
+          "name": "attempt",
           "type": "integer",
           "primaryKey": false,
           "notNull": true

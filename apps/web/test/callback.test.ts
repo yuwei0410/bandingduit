@@ -54,7 +54,7 @@ const sent = (kind: 'mutation' | 'viewer'): Sent[] =>
 
 const TYPED = {
   id: '7b0f3c1e-52a4-4c55-9d51-0d7f3f2f1a11', name: 'Aisyah Test', phone: '012-345 6789',
-  email: 'aisyah@example.com', cardSlug: 'awan-lite',
+  email: 'aisyah@example.com', cardSlug: 'awan-lite', attempt: '2',
 };
 async function send(values: Record<string, string> = TYPED) {
   const form = new FormData();
@@ -80,14 +80,14 @@ test('a request is sent as typed and leads to the thanks page', async () => {
   answer(() => result(true));
   expect((await send()).error?.message).toBe('redirect:/request-callback/thanks');
   expect(sent('mutation')).toHaveLength(1);
-  expect(sent('mutation')[0].variables).toEqual({ input: TYPED });
+  expect(sent('mutation')[0].variables).toEqual({ input: { ...TYPED, attempt: 2 } });
   expect(api.mock.calls[0][1]).toMatchObject({ cache: 'no-store' });
 });
 
 test('problems come back beside the typed values', async () => {
   answer(() => result(false, [{ field: 'phone', message: 'Enter a number.' }]));
   expect((await send()).value)
-    .toEqual(says('Nothing was sent yet. Please fix the marked fields.', { phone: 'Enter a number.' }));
+    .toEqual(says('Please fix the marked fields and press Send again.', { phone: 'Enter a number.' }));
   answer(() => result(false, [{ field: '', message: 'Please try again in an hour.' }]));
   expect((await send()).value).toEqual(says('Please try again in an hour.'));
 });
@@ -157,10 +157,11 @@ test('nothing a visitor typed is logged', async () => {
   expect(JSON.stringify(logged)).not.toMatch(/345|aisyah|203\.0/i);
 });
 
-test('a form without an ID gets one, and endless text is cut before it is sent', async () => {
+test('a form without an ID or attempt gets them, and endless text is cut before it is sent', async () => {
   answer(() => result(false));
-  await send({ ...TYPED, id: '', name: 'x'.repeat(50_000) });
-  const { id, name } = sent('mutation')[0].variables.input;
+  await send({ ...TYPED, id: '', attempt: '', name: 'x'.repeat(50_000) });
+  const { id, name, attempt } = sent('mutation')[0].variables.input;
+  expect(attempt).toBe(1);
   expect(id).toMatch(/^[0-9a-f-]{36}$/);
   expect(name.length).toBeLessThanOrEqual(1_000);
   expect(name.length).toBeGreaterThan(80); // so the API still says that it is too long

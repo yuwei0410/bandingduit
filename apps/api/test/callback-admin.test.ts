@@ -35,7 +35,7 @@ async function add(name = 'Real Visitor', daysAgo = 0): Promise<string> {
   const [{ id: cardId }] = await db.select().from(cards).where(sql`slug = 'awan-lite'`);
   await db.insert(callbackRequests).values({
     id, name, phone: '0123456789', email: 'visitor@example.com', cardId, visitor: 'v',
-    createdAt: new Date(Date.now() - daysAgo * DAY),
+    attempt: 1, createdAt: new Date(Date.now() - daysAgo * DAY),
   });
   return id;
 }
@@ -73,7 +73,7 @@ test('the list stops at the newest 100', async () => {
   const [{ id: cardId }] = await db.select().from(cards).limit(1);
   await db.insert(callbackRequests).values(Array.from({ length: 101 }, (_, i) => ({
     id: randomUUID(), name: `Number ${i}`, phone: '0123456789', email: 'v@example.com', cardId,
-    visitor: 'v', createdAt: new Date(Date.now() - i * 60_000),
+    visitor: 'v', attempt: 1, createdAt: new Date(Date.now() - i * 60_000),
   })));
   const names = (await list()).map(({ name }) => name);
   expect(names).toHaveLength(100);

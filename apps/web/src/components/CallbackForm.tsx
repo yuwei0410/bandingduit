@@ -30,8 +30,10 @@ function LinkedCardSelect(props: SelectProps) {
 export function CallbackForm({ cards }: { cards: Choice[] }) {
   // Stays the same until the page is left, so that pressing Send again cannot save twice.
   const id = useRef<string>(undefined);
+  const attempts = useRef(0); // tells the API which copy is the newest
   const send = (previous: FormState, form: FormData) => {
     form.set('id', (id.current ??= crypto.randomUUID()));
+    form.set('attempt', String(++attempts.current));
     return requestCallback(previous, form);
   };
 

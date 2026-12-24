@@ -30,7 +30,7 @@
 | What does Discord receive? | `New demo callback request about <card name>. Open Admin to see it.` No name, phone, email or link | Discord is an outside company |
 | How are visitors told apart for limits? | A keyed hash of the internet address, made by the website. The address itself is never stored | The API only sees Vercel's address, and anyone can call the API directly, so the website must vouch for it |
 | Limits | 5 new requests an hour per visitor, 50 a day in total | Protects the free database and Discord |
-| Pressing Send again after no answer? | The browser gives each filled-in form a random ID. The same ID updates the request instead of adding one | Safe to repeat, and corrections are kept |
+| Pressing Send again after no answer? | The browser gives each filled-in form a random ID. The same ID updates the request instead of adding one. A counter of the presses keeps an older copy that arrives late from undoing a correction (added after the review) | Safe to repeat, and corrections are kept |
 | Who deletes old requests while everything sleeps? | A daily entry in Vercel **Schedules** (Vercel now calls its older cron jobs legacy), plus a clean-up whenever the API starts. Lists also skip anything over 30 days old | Render free has no timer of its own while asleep |
 | Is the clean-up address protected? | No. Running it more often is harmless, and a forgotten secret would silently stop the deleting | |
 | Reveal record | Kept after the request is deleted. Holds request ID, GitHub login and time only | A log that disappears is not a log |
