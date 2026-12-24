@@ -5,7 +5,7 @@ import { ApiError } from '../src/lib/ask-api';
 import { NO_STATE } from '../src/lib/form-state';
 
 const revalidateTag = vi.hoisted(() => vi.fn());
-const cookie = vi.hoisted(() => ({ value: 'token-1' }));
+const cookie = vi.hoisted((): { value?: string } => ({ value: 'token-1' }));
 vi.mock('next/cache', () => ({ revalidateTag }));
 vi.mock('next/headers', () => ({
   cookies: async () => ({ get: () => (cookie.value ? { value: cookie.value } : undefined) }),
