@@ -24,7 +24,8 @@ const paragraphs = (text: string) =>
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 
-const text = (max: number, clean = oneLine) =>
+/** A required line of text. */
+export const text = (max: number, clean = oneLine) =>
   z.string().transform(clean).pipe(
     z.string().min(1, 'Please fill this in.').max(max, `Please use ${max} characters or fewer.`),
   );

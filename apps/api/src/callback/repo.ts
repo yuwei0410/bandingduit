@@ -1,0 +1,73 @@
+import { and, count, eq, gt, sql } from 'drizzle-orm';
+import { type Problem, problemsIn } from '../admin/input';
+import type { Db } from '../db/client';
+import { callbackRequests, cards } from '../db/schema';
+import { callbackInput } from './input';
+
+const HOURLY_LIMIT = 5; // per visitor
+const DAILY_LIMIT = 50; // for everyone together
+const SAVING_LOCK = 1; // any fixed number that nothing else in this database uses
+
+export interface CallbackResult { saved: boolean; problems: Problem[] }
+
+const SAVED: CallbackResult = { saved: true, problems: [] };
+const refused = (...problems: Problem[]): CallbackResult => ({ saved: false, problems });
+
+/** Database errors repeat what the visitor typed, so only their code may reach the log. */
+function withoutDetails(error: unknown): Error {
+  const { code } = ((error as Error).cause ?? error) as { code?: string };
+  return new Error(`Saving a callback request failed (${code ?? 'no code'})`);
+}
+
+/** Saves what a visitor sent. The same form ID again corrects the request instead of adding one. */
+export async function saveRequest(
+  db: Db,
+  visitor: string,
+  input: unknown,
+): Promise<CallbackResult> {
+  const parsed = callbackInput.safeParse(input);
+  const problems = parsed.success ? [] : problemsIn(parsed.error);
+  if (problems.some(({ field }) => field === 'id')) {
+    return refused({ field: '', message: 'Please reload the page and try again.' });
+  }
+  const cardSlug = (input as { cardSlug: string }).cardSlug;
+  const [card] = await db.select({ id: cards.id }).from(cards)
+    .where(and(eq(cards.slug, cardSlug), eq(cards.visible, true)));
+  if (!card) problems.push({ field: 'cardSlug', message: 'Choose a card from the list.' });
+  if (!parsed.success || !card) return refused(...problems);
+
+  const { id, name, phone, email } = parsed.data;
+  const details = { name, phone, email, cardId: card.id };
+  try {
+    return await db.transaction(async (tx) => {
+      // One at a time, so that requests sent together cannot slip past the limits.
+      await tx.execute(sql`select pg_advisory_xact_lock(${SAVING_LOCK})`);
+      const corrected = await tx.update(callbackRequests).set(details)
+        .where(eq(callbackRequests.id, id)).returning({ id: callbackRequests.id });
+      if (corrected.length) return SAVED;
+
+      const [{ today, thisHour }] = await tx.select({
+        today: count(),
+        thisHour: sql<number>`count(*) filter (where ${callbackRequests.visitor} = ${visitor}
+          and ${callbackRequests.createdAt} > now() - interval '1 hour')`.mapWith(Number),
+      }).from(callbackRequests)
+        .where(gt(callbackRequests.createdAt, sql`now() - interval '1 day'`));
+      if (thisHour >= HOURLY_LIMIT) {
+        return refused({
+          field: '',
+          message: 'You have sent several requests already. Please try again in an hour.',
+        });
+      }
+      if (today >= DAILY_LIMIT) {
+        return refused({
+          field: '',
+          message: 'This demo has received enough requests for today. Please try again tomorrow.',
+        });
+      }
+      await tx.insert(callbackRequests).values({ id, ...details, visitor });
+      return SAVED;
+    });
+  } catch (error) {
+    throw withoutDetails(error);
+  }
+}
