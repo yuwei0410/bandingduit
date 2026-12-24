@@ -45,8 +45,10 @@ export async function listDocuments(db: Db): Promise<Doc[]> {
 /**
  * All cards at a glance. A search finds only the closest few passages, so "Which card has the
  * highest cashback?" and "Which cards have lounge visits?" need this to be answered correctly.
+ * In order of income, because the AI then compares amounts with fewer mistakes.
  */
-export const cardTable = (cards: Card[]): string => cards.map((card) =>
+export const cardTable = (cards: Card[]): string => cards
+  .toSorted((a, b) => a.minAnnualIncomeRm - b.minAnnualIncomeRm).map((card) =>
   `${card.name}: ${card.bank.name}, annual fee ${ringgit(card.annualFeeRm)}, `
   + `cashback ${card.cashbackPercent}%, travel perks ${yesNo(card.hasTravelPerks)}, `
   + `minimum yearly income ${ringgit(card.minAnnualIncomeRm)}, `

@@ -57,7 +57,9 @@ def test_how_google_is_asked(service: TestClient, google: Google) -> None:
     assert prompt.endswith('Question: "Which card is for flights?"')
     config = body["generationConfig"]
     assert config["responseMimeType"] == "application/json"
-    assert config["maxOutputTokens"] == 2048
+    assert config["maxOutputTokens"] == 4096
+    # With less thinking it names cards above the visitor's income.
+    assert config["thinkingConfig"] == {"thinkingLevel": "medium"}
     assert set(config["responseSchema"]["required"]) == {"found", "answer", "sources"}
 
 

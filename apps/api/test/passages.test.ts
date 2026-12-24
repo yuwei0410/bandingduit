@@ -133,6 +133,9 @@ test('the card table lists every visible card', async () => {
     .toBe('Rimba Fuel: Rimba Demo Bank, annual fee RM 150, cashback 8%, travel perks no, '
       + 'minimum yearly income RM 36,000, interest rate 18% a year, benefits: 8% cashback on petrol; Roadside assistance');
   expect(lines.join()).not.toContain('Awan Lite');
+  // In order of income: the AI makes more mistakes with "I earn RM 30,000" in another order.
+  const incomes = lines.map((line) => Number(/income RM (\d+,\d+)/.exec(line)?.[1].replace(',', '')));
+  expect(incomes).toEqual([24_000, 24_000, 30_000, 30_000, 36_000, 36_000, 36_000, 48_000, 60_000, 100_000, 150_000]);
   expect(lines.filter((line) => /lounge visits/.test(line))).toHaveLength(4);
 });
 

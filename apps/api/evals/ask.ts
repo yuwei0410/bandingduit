@@ -1,5 +1,5 @@
 // Checks the quality of real answers. Needs TEST_DATABASE_URL (it is wiped) and a running AI service
-// with a real Gemini key at AI_URL. It uses about 30 calls of the free daily limit.
+// with a real Gemini key at AI_URL. It uses about 40 calls of the free daily limit.
 import { type AskResult, createAsk } from '../src/ask/ask';
 import { createAiClient, readAiConfig } from '../src/ask/client';
 import { seed } from '../src/db/seed';
@@ -12,7 +12,7 @@ type Check = (result: AskResult, cardNames: string[]) => boolean;
 
 const unknown: Check = ({ status }) => status === 'UNKNOWN';
 const says = (...parts: string[]): Check => ({ answer }) =>
-  parts.every((part) => answer?.includes(part));
+  parts.every((part) => answer?.replaceAll(' percent', '%').includes(part));
 const from = (slug: string): Check => ({ sources }) =>
   sources.some((source) => source.slug === slug);
 /** Names these cards and no others. */
@@ -29,7 +29,14 @@ const QUESTIONS: [question: string, check: Check][] = [
   ['How many lounge visits does Pelangi Voyager give?', both(says('4'), from('pelangi-voyager'))],
   ['Which card gives roadside assistance?', both(says('Rimba Fuel'), from('rimba-fuel'))],
   ['I earn RM 30,000 a year. Which cards could I qualify for?',
-    says('Pelangi Everyday', 'Awan Lite', 'Rimba Green', 'Ombak Starter', 'Ombak Online')],
+    exactly('Pelangi Everyday', 'Awan Lite', 'Rimba Green', 'Ombak Starter', 'Ombak Online')],
+  ['Which cards can I get with a yearly income of RM 40,000?',
+    exactly('Pelangi Everyday', 'Awan Lite', 'Rimba Green', 'Ombak Starter', 'Ombak Online',
+      'Awan Dining', 'Pelangi Cashback Plus', 'Rimba Fuel')],
+  ['Which cards have an annual fee from RM 1 to RM 150?',
+    exactly('Ombak Online', 'Awan Dining', 'Pelangi Cashback Plus', 'Rimba Fuel')],
+  ['Which cards give at least 3% cashback?',
+    exactly('Ombak Online', 'Awan Dining', 'Pelangi Cashback Plus', 'Rimba Fuel')],
   ['Which cards include airport lounge visits?',
     exactly('Pelangi Voyager', 'Awan Miles', 'Rimba Explorer', 'Ombak Signature')],
   ['When do I pay no interest on purchases?', from('how-credit-card-interest-works')],
@@ -49,16 +56,20 @@ async function main() {
   const ask = createAsk(db, createAiClient(config));
 
   let passed = 0;
+  let inventedAnswers = 0;
   for (const [question, check] of QUESTIONS) {
-    const result = await ask('evaluation', question);
+    const result = await ask(question, question); // a new visitor each time: one may ask 10 an hour
     const ok = check(result, cardNames);
     if (ok) passed++;
+    else if (check === unknown) inventedAnswers++;
     console.log(`${ok ? 'pass' : 'FAIL'}  ${question}\n      ${result.status} ${result.answer ?? ''}`
       + `\n      sources: ${result.sources.map(({ title }) => title).join(', ') || 'none'}`);
     await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
   }
   console.log(`${passed} of ${QUESTIONS.length} passed`);
   await close();
+  // One miss is allowed, but never where the only right answer is "I don't know".
+  if (passed < QUESTIONS.length - 1 || inventedAnswers > 0) process.exit(1);
 }
 
 main().catch((error: unknown) => {

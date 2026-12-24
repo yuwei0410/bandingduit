@@ -12,7 +12,9 @@ EMBEDDING_MODEL = "gemini-embedding-2"
 DIMENSIONS = 768
 
 TIMEOUT_SECONDS = 20.0
-MAX_ANSWER_TOKENS = 2048  # includes what the model thinks before it writes
+MAX_ANSWER_TOKENS = 4096  # includes what the model thinks before it writes
+THINKING = "medium"  # with less, it names cards above the visitor's income; see evals/ask.ts
+TRIES = 3
 
 # Google declines to answer some questions. That is an answer too, not a failure.
 DECLINED = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION", "LANGUAGE"}
@@ -37,7 +39,7 @@ class Gemini:
     async def _post(self, model: str, method: str, body: dict[str, Any]) -> Any:
         url = f"{self._settings.gemini_url}/v1beta/models/{model}:{method}"
         headers = {"x-goog-api-key": self._settings.gemini_key}
-        for last_try in (False, True):
+        for tries_left in reversed(range(TRIES)):
             try:
                 response = await self._client.post(
                     url, json=body, headers=headers, timeout=TIMEOUT_SECONDS
@@ -46,7 +48,7 @@ class Gemini:
                 raise GeminiError("failed") from None
             if response.status_code == 429:
                 raise GeminiError("limit")
-            if response.status_code in (500, 503) and not last_try:
+            if response.status_code in (500, 503) and tries_left:
                 await asyncio.sleep(self._retry_pause)  # Google is often busy for a moment
                 continue
             if response.status_code != 200:
@@ -87,6 +89,7 @@ class Gemini:
                 "responseMimeType": "application/json",
                 "responseSchema": schema,
                 "maxOutputTokens": MAX_ANSWER_TOKENS,
+                "thinkingConfig": {"thinkingLevel": THINKING},
             },
         }
         answer = await self._post(self._settings.gemini_model, "generateContent", body)

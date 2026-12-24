@@ -103,8 +103,9 @@ def test_missing_settings_answer_503(caplog: pytest.LogCaptureFixture) -> None:
     ("statuses", "status", "error", "calls"),
     [
         ([429], 502, "limit", 1),
-        ([503, 503], 502, "failed", 2),
+        ([503, 503, 503], 502, "failed", 3),
         ([503], 200, None, 2),
+        ([503, 500], 200, None, 3),
         ([500], 200, None, 2),
         ([400], 502, "failed", 1),
     ],
