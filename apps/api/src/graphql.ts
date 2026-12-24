@@ -1,6 +1,8 @@
 import { GraphQLError } from 'graphql';
 import { createSchema, createYoga, maskError, type Plugin } from 'graphql-yoga';
 import { adminResolvers, adminTypeDefs } from './admin/graphql';
+import type { AiClient } from './ask/client';
+import { askResolvers, askTypeDefs } from './ask/graphql';
 import { type AdminConfig, readViewer, readVisitor, type Viewer } from './auth';
 import type { Announcer } from './callback/announce';
 import { callbackResolvers, callbackTypeDefs } from './callback/graphql';
@@ -59,7 +61,7 @@ const hideError: typeof maskError = (error, message, isDev) => {
   });
 };
 
-export const createApi = (db: Db, admin?: AdminConfig, announcer?: Announcer) =>
+export const createApi = (db: Db, admin?: AdminConfig, announcer?: Announcer, ai?: AiClient) =>
   createYoga<object, Context>({
     graphqlEndpoint: '/graphql',
     cors: false, // only the website's server and the query explorer call this
@@ -73,8 +75,8 @@ export const createApi = (db: Db, admin?: AdminConfig, announcer?: Announcer) =>
       };
     },
     schema: createSchema<Context>({
-      typeDefs: [typeDefs, adminTypeDefs, callbackTypeDefs],
-      resolvers: [adminResolvers(db), callbackResolvers(db, announcer), {
+      typeDefs: [typeDefs, adminTypeDefs, callbackTypeDefs, askTypeDefs],
+      resolvers: [adminResolvers(db), callbackResolvers(db, announcer), askResolvers(db, ai), {
         Query: {
           cards: () => listCards(db),
           card: (_: unknown, { slug }: { slug: string }) => findCard(db, slug),

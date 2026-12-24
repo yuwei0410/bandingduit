@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, gt, inArray, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { type Problem, problemsIn } from '../admin/input';
 import type { Db } from '../db/client';
+import { withoutDetails } from '../db/errors';
 import { callbackRequests, cards, contactReveals } from '../db/schema';
 import { callbackInput } from './input';
 import { formatPhone } from './mask';
@@ -18,12 +19,6 @@ export interface CallbackResult { saved: boolean; problems: Problem[] }
 
 const SAVED: CallbackResult = { saved: true, problems: [] };
 const refused = (...problems: Problem[]): CallbackResult => ({ saved: false, problems });
-
-/** Database errors repeat what the visitor typed, so only their code may reach the log. */
-function withoutDetails(error: unknown): Error {
-  const { code } = ((error as Error).cause ?? error) as { code?: string };
-  return new Error(`Saving a callback request failed (${code ?? 'no code'})`);
-}
 
 /** Saves what a visitor sent. The same form ID again corrects the request instead of adding one. */
 export async function saveRequest(
@@ -87,7 +82,7 @@ export async function saveRequest(
       return SAVED;
     });
   } catch (error) {
-    throw withoutDetails(error);
+    throw withoutDetails(error, 'Saving a callback request');
   }
 }
 

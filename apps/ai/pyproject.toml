@@ -1,0 +1,29 @@
+[project]
+name = "bandingduit-ai"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = ["fastapi>=0.168", "httpx>=0.29", "uvicorn>=0.58"]
+
+[dependency-groups]
+dev = ["mypy>=2.5", "pytest>=9.2", "ruff>=0.17"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = [
+  "error",
+  "ignore:Using `httpx` with `starlette.testclient`", # only about the tests' own client
+]
+
+[tool.mypy]
+strict = true
+files = ["app", "stand_in", "tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "PT"]

@@ -15,6 +15,20 @@
       "when": 1798100799685,
       "tag": "0001_rare_microbe",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798105560288,
+      "tag": "0002_pgvector",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798105560966,
+      "tag": "0003_powerful_miek",
+      "breakpoints": true
     }
   ]
 }

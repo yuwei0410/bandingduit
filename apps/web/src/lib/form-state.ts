@@ -5,6 +5,11 @@ export interface FormState {
   message: string;
 }
 
+/** What the Ask box shows. A reply without an answer means that none was found. */
+export interface AskState extends FormState {
+  reply?: { question: string; answer: string | null; sources: { href: string; title: string }[] };
+}
+
 export const NO_STATE: FormState = { values: {}, problems: {}, message: '' };
 
 export const NO_ANSWER = 'The service did not answer. Check the list before saving again.';

@@ -1,3 +1,4 @@
+import { deleteOldUses } from '../ask/uses';
 import { requireOwner, requireReader, requireVisitor } from '../auth';
 import type { Db } from '../db/client';
 import type { Context } from '../graphql';
@@ -56,7 +57,7 @@ export const callbackTypeDefs = /* GraphQL */ `
     requestCallback(input: CallbackInput!): CallbackResult!
     "The full details of one request. Every use is recorded."
     revealContact(id: ID!): Contact
-    "Deletes requests older than 30 days and sends waiting messages. The website asks for this once a day."
+    "Deletes what is too old to keep and sends waiting messages. The website asks for this once a day."
     upkeep: Boolean!
   }
 `;
@@ -97,6 +98,7 @@ export const callbackResolvers = (db: Db, announcer?: Announcer) => ({
     upkeep: async (_: unknown, _args: unknown, { visitor }: Context) => {
       requireVisitor(visitor);
       await deleteOldRequests(db);
+      await deleteOldUses(db);
       void announcer?.run();
       return true;
     },

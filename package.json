@@ -12,6 +12,7 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
+    "check:ai": "cd apps/ai && uv run --locked ruff check && uv run ruff format --check && uv run mypy && uv run pytest -q",
     "e2e": "playwright test",
     "lighthouse": "lhci autorun"
   },

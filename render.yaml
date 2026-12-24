@@ -1,4 +1,4 @@
-# Render reads this to set up the API. Settings with "sync: false" are secrets: they are typed into
+# Render reads this to set up the API and the AI service. Settings with "sync: false" are secrets: they are typed into
 # Render, never stored here.
 services:
   - type: web
@@ -21,3 +21,31 @@ services:
         generateValue: true
       - key: ADMIN_GITHUB_IDS # public account numbers, separated by commas
         value: "149868963"
+      - key: AI_SECRET # keeps strangers out of the AI service; Render makes it up
+        generateValue: true
+      # Type in the exact address that Render shows for bandingduit-ai. Never guess it here: a wrong
+      # one could belong to somebody else, who would then receive our secret and the questions.
+      - key: AI_URL
+        sync: false
+
+  # Free services cannot receive private traffic, so this one has a public address and AI_SECRET.
+  - type: web
+    name: bandingduit-ai
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: .
+    dockerfilePath: apps/ai/Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - apps/ai/**
+    envVars:
+      - key: GEMINI_API_KEY # from a Google project without billing, so that it can never cost money
+        sync: false
+      - key: AI_SECRET
+        fromService:
+          type: web
+          name: bandingduit-api
+          envVarKey: AI_SECRET
