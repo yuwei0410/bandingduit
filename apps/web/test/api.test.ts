@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { ApiError, fetchCard, fetchCards } from '../src/lib/api';
+import { fetchCard, fetchCards } from '../src/lib/api';
+import { ApiError } from '../src/lib/ask-api';
 
 const fetchMock = vi.fn<typeof fetch>();
 

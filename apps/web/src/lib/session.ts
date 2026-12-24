@@ -1,4 +1,4 @@
-import { SignJWT } from 'jose';
+import { jwtVerify, SignJWT } from 'jose';
 import type { NextRequest } from 'next/server';
 
 export const SESSION_COOKIE = 'session';
@@ -24,6 +24,12 @@ export function createSession({ id, login }: { id: string; login: string }): Pro
     .setIssuedAt()
     .setExpirationTime(`${SESSION_SECONDS}s`)
     .sign(new TextEncoder().encode(secret()));
+}
+
+/** True when this website signed the session and it has not ended. The API still decides alone. */
+export async function isCurrent(token: string): Promise<boolean> {
+  return jwtVerify(token, new TextEncoder().encode(secret()), { requiredClaims: ['exp'] })
+    .then(() => true, () => false);
 }
 
 /** Browser code cannot read these cookies, and other websites cannot send them along with a form. */
