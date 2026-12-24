@@ -22,47 +22,77 @@ export interface Guide {
   body: string;
 }
 
-async function selectCards(db: Db, slug?: string): Promise<Card[]> {
+interface Filter {
+  slug?: string;
+  /** Also return hidden rows. Only for people allowed into admin. */
+  hiddenToo?: boolean;
+}
+
+export async function selectCards(
+  db: Db,
+  { slug, hiddenToo = false }: Filter = {},
+): Promise<{ card: Card; visible: boolean }[]> {
   const rows = await db
     .select()
     .from(cards)
     .innerJoin(banks, eq(cards.bankId, banks.id))
-    .where(and(eq(cards.visible, true), slug === undefined ? undefined : eq(cards.slug, slug)))
+    .where(
+      and(
+        hiddenToo ? undefined : eq(cards.visible, true),
+        slug === undefined ? undefined : eq(cards.slug, slug),
+      ),
+    )
     .orderBy(asc(cards.name));
 
   return rows.map(({ cards: card, banks: bank }) => ({
-    slug: card.slug,
-    name: card.name,
-    bank: { slug: bank.slug, name: bank.name },
-    annualFeeRm: card.annualFeeRm,
-    cashbackPercent: card.cashbackBps / 100,
-    hasTravelPerks: card.hasTravelPerks,
-    minAnnualIncomeRm: card.minAnnualIncomeRm,
-    interestRatePercent: card.interestRateBps / 100,
-    summary: card.summary,
-    perks: card.perks,
+    visible: card.visible,
+    card: {
+      slug: card.slug,
+      name: card.name,
+      bank: { slug: bank.slug, name: bank.name },
+      annualFeeRm: card.annualFeeRm,
+      cashbackPercent: card.cashbackBps / 100,
+      hasTravelPerks: card.hasTravelPerks,
+      minAnnualIncomeRm: card.minAnnualIncomeRm,
+      interestRatePercent: card.interestRateBps / 100,
+      summary: card.summary,
+      perks: card.perks,
+    },
   }));
 }
 
-export const listCards = (db: Db): Promise<Card[]> => selectCards(db);
+export const listCards = async (db: Db): Promise<Card[]> =>
+  (await selectCards(db)).map(({ card }) => card);
 
 export const findCard = async (db: Db, slug: string): Promise<Card | null> =>
-  (await selectCards(db, slug))[0] ?? null;
+  (await selectCards(db, { slug }))[0]?.card ?? null;
 
-const guideColumns = {
-  slug: guides.slug,
-  title: guides.title,
-  summary: guides.summary,
-  body: guides.body,
-};
-
-export const listGuides = (db: Db): Promise<Guide[]> =>
-  db.select(guideColumns).from(guides).where(eq(guides.visible, true)).orderBy(asc(guides.title));
-
-export async function findGuide(db: Db, slug: string): Promise<Guide | null> {
+export async function selectGuides(
+  db: Db,
+  { slug, hiddenToo = false }: Filter = {},
+): Promise<{ guide: Guide; visible: boolean }[]> {
   const rows = await db
-    .select(guideColumns)
+    .select()
     .from(guides)
-    .where(and(eq(guides.visible, true), eq(guides.slug, slug)));
-  return rows[0] ?? null;
+    .where(
+      and(
+        hiddenToo ? undefined : eq(guides.visible, true),
+        slug === undefined ? undefined : eq(guides.slug, slug),
+      ),
+    )
+    .orderBy(asc(guides.title));
+
+  return rows.map(({ slug, title, summary, body, visible }) => ({
+    visible,
+    guide: { slug, title, summary, body },
+  }));
 }
+
+export const listGuides = async (db: Db): Promise<Guide[]> =>
+  (await selectGuides(db)).map(({ guide }) => guide);
+
+export const findGuide = async (db: Db, slug: string): Promise<Guide | null> =>
+  (await selectGuides(db, { slug }))[0]?.guide ?? null;
+
+export const listBanks = (db: Db): Promise<Card['bank'][]> =>
+  db.select({ slug: banks.slug, name: banks.name }).from(banks).orderBy(asc(banks.name));

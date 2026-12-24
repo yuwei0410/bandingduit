@@ -1,4 +1,5 @@
-# Render reads this to set up the API. DATABASE_URL is typed into Render, never stored here.
+# Render reads this to set up the API. Settings with "sync: false" are secrets: they are typed into
+# Render, never stored here.
 services:
   - type: web
     name: bandingduit-api
@@ -12,3 +13,7 @@ services:
     envVars:
       - key: DATABASE_URL
         sync: false
+      - key: SESSION_SECRET # the same value as in Vercel
+        sync: false
+      - key: ADMIN_GITHUB_IDS # public account numbers, separated by commas
+        value: "95084348"

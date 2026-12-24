@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { AdminConfig } from './auth';
 import type { Db } from './db/client';
 import { createApi } from './graphql';
 import { MAX_BODY_BYTES } from './limits';
@@ -23,8 +24,8 @@ function readBody(request: IncomingMessage): Promise<Buffer | undefined> {
   });
 }
 
-export function createApp(db: Db): Server {
-  const api = createApi(db);
+export function createApp(db: Db, admin?: AdminConfig): Server {
+  const api = createApi(db, admin);
   // Safe without a catch: readBody errors are handled below and the GraphQL library answers its own.
   // eslint-disable-next-line @typescript-eslint/no-misused-promises
   return createServer(async (request, response) => {

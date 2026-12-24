@@ -1,3 +1,4 @@
+import { readAdminConfig } from './auth';
 import { createDb } from './db/client';
 import { runMigrations } from './db/migrate';
 import { seed } from './db/seed';
@@ -23,7 +24,7 @@ async function main() {
   }
 
   const port = Number(process.env.PORT ?? 4000);
-  const server = createApp(db);
+  const server = createApp(db, readAdminConfig(process.env));
   server.listen(port, () => console.log(`API listening on port ${port}`));
 
   process.on('SIGTERM', () => server.close(() => void close()));

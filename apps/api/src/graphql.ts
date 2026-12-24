@@ -1,5 +1,7 @@
 import { GraphQLError } from 'graphql';
 import { createSchema, createYoga, maskError, type Plugin } from 'graphql-yoga';
+import { adminResolvers, adminTypeDefs } from './admin/graphql';
+import { type AdminConfig, readViewer, type Viewer } from './auth';
 import type { Db } from './db/client';
 import { limitSelections } from './limits';
 import { findCard, findGuide, listCards, listGuides } from './repo';
@@ -52,21 +54,25 @@ const hideError: typeof maskError = (error, message, isDev) => {
     extensions: { code: 'INTERNAL_SERVER_ERROR', http: { status: 503 } },
   });
 };
-export const createApi = (db: Db) =>
-  createYoga({
+
+export const createApi = (db: Db, admin?: AdminConfig) =>
+  createYoga<object, { viewer: Viewer }>({
     graphqlEndpoint: '/graphql',
     cors: false, // only the website's server and the query explorer call this
     maskedErrors: { maskError: hideError },
     plugins: [queryLimits],
-    schema: createSchema({
-      typeDefs,
-      resolvers: {
+    context: async ({ request }) => ({
+      viewer: await readViewer(request.headers.get('authorization'), admin),
+    }),
+    schema: createSchema<{ viewer: Viewer }>({
+      typeDefs: [typeDefs, adminTypeDefs],
+      resolvers: [adminResolvers(db), {
         Query: {
           cards: () => listCards(db),
           card: (_: unknown, { slug }: { slug: string }) => findCard(db, slug),
           guides: () => listGuides(db),
           guide: (_: unknown, { slug }: { slug: string }) => findGuide(db, slug),
         },
-      },
+      }],
     }),
   });
