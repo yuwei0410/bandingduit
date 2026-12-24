@@ -1,0 +1,210 @@
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { eq } from 'drizzle-orm';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { AiError, createAiClient, readAiConfig } from '../src/ask/client';
+import { cardTable, listDocuments } from '../src/ask/documents';
+import { nearestPassages, refreshPassages } from '../src/ask/passages';
+import type { Db } from '../src/db/client';
+import { cards, guides, passages } from '../src/db/schema';
+import { seed } from '../src/db/seed';
+import { listCards } from '../src/repo';
+import { FakeAi, vectorOf } from './ai';
+import { resetTestDb } from './helpers';
+
+const secret = 'ai-secret-that-is-long-enough-12345';
+let db: Db;
+let close: () => Promise<void>;
+let ai: FakeAi;
+const signal = new AbortController().signal;
+
+beforeEach(async () => {
+  ({ db, close } = await resetTestDb());
+  await seed(db);
+  ai = new FakeAi();
+});
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await close();
+});
+
+const refresh = () => refreshPassages(db, ai, signal);
+async function indexedDocuments(): Promise<string[]> {
+  const rows = await db.select().from(passages);
+  return [...new Set(rows.map(({ kind, slug }) => `${kind}:${slug}`))].sort();
+}
+const sentSince = (calls: number) => ai.indexed.slice(calls).flat().map(({ slug }) => slug);
+
+test('the first run indexes 12 cards and 5 guides', async () => {
+  await refresh();
+  const documents = await indexedDocuments();
+  expect(documents.filter((name) => name.startsWith('card:'))).toHaveLength(12);
+  expect(documents.filter((name) => name.startsWith('guide:'))).toHaveLength(5);
+  expect(Math.max(...ai.indexed.map((group) => group.length))).toBe(5);
+});
+
+test('a second run asks the AI nothing', async () => {
+  await refresh();
+  const calls = ai.indexed.length;
+  await refresh();
+  expect(ai.indexed).toHaveLength(calls);
+});
+
+test('only an edited card or guide is indexed again', async () => {
+  await refresh();
+  const calls = ai.indexed.length;
+  await db.update(cards).set({ annualFeeRm: 987 }).where(eq(cards.slug, 'awan-dining'));
+  await db.update(guides).set({ title: 'New title' }).where(eq(guides.slug, 'cashback-vs-points'));
+  await refresh();
+  expect(sentSince(calls).sort()).toEqual(['awan-dining', 'cashback-vs-points']);
+  const dining = await db.select().from(passages).where(eq(passages.slug, 'awan-dining'));
+  expect(dining).toHaveLength(1);
+  expect(dining[0].text).toContain('RM 987');
+  expect(dining[0].text).not.toContain('RM 80');
+});
+
+test('a hidden card is gone, and back when shown', async () => {
+  await refresh();
+  const calls = ai.indexed.length;
+  const show = (visible: boolean) =>
+    db.update(cards).set({ visible }).where(eq(cards.slug, 'awan-lite'));
+  await show(false);
+  await refresh();
+  expect(await indexedDocuments()).not.toContain('card:awan-lite');
+  expect(ai.indexed).toHaveLength(calls);
+  await show(true);
+  await refresh();
+  expect(await indexedDocuments()).toContain('card:awan-lite');
+  expect(sentSince(calls)).toEqual(['awan-lite']);
+});
+
+test('a failure keeps the groups already saved', async () => {
+  let group = 0;
+  ai.beforeIndexing = () => {
+    if (++group === 3) throw new AiError('limit');
+  };
+  await expect(refresh()).rejects.toThrow(AiError);
+  expect(await indexedDocuments()).toHaveLength(10);
+  await refresh();
+  expect(sentSince(2)).toHaveLength(7);
+  expect(await indexedDocuments()).toHaveLength(17);
+});
+
+test('two runs at once leave no doubles', async () => {
+  // Both runs must see an empty index before either of them saves.
+  let waiting = 0;
+  let go: () => void;
+  const both = new Promise<void>((resolve) => (go = resolve));
+  ai.beforeIndexing = () => {
+    if (++waiting === 2) go();
+    return both;
+  };
+  await Promise.all([refresh(), refresh()]);
+  const rows = await db.select().from(passages);
+  expect(new Set(rows.map((row) => `${row.slug}:${row.position}`)).size).toBe(rows.length);
+  expect(await indexedDocuments()).toHaveLength(17);
+});
+
+test('the closest passages come first', async () => {
+  await refresh();
+  const found = await nearestPassages(
+    db, vectorOf('Rimba Fuel cashback on petrol and roadside assistance'), 3,
+  );
+  expect(found).toHaveLength(3);
+  expect(found[0]).toMatchObject({ kind: 'card', slug: 'rimba-fuel', title: 'Rimba Fuel' });
+  expect(found[0].text).toContain('Roadside assistance');
+});
+
+test('a card as text holds every fact', async () => {
+  const lounge = (await listDocuments(db)).find(({ slug }) => slug === 'rimba-explorer')!;
+  expect(lounge.title).toBe('Rimba Explorer');
+  for (const fact of ['Rimba Demo Bank', 'RM 500', '1%', 'Travel perks: yes', 'RM 100,000', '15%',
+    'premium travel card', 'Unlimited airport lounge visits']) {
+    expect(lounge.text).toContain(fact);
+  }
+});
+
+test('the card table lists every visible card', async () => {
+  await db.update(cards).set({ visible: false }).where(eq(cards.slug, 'awan-lite'));
+  const lines = cardTable(await listCards(db)).split('\n');
+  expect(lines).toHaveLength(11);
+  expect(lines.find((line) => line.startsWith('Rimba Fuel')))
+    .toBe('Rimba Fuel: Rimba Demo Bank, annual fee RM 150, cashback 8%, travel perks no, '
+      + 'minimum yearly income RM 36,000, interest rate 18% a year');
+  expect(lines.join()).not.toContain('Awan Lite');
+});
+
+/** A small server in place of the AI service. */
+async function service(statuses: number[], body: unknown = {}) {
+  const seen: { path?: string; authorization?: string; body: string }[] = [];
+  const server: Server = createServer((request, response) => {
+    let sent = '';
+    request.on('data', (chunk: Buffer) => (sent += chunk.toString()));
+    request.on('end', () => {
+      seen.push({ path: request.url, authorization: request.headers.authorization, body: sent });
+      response.writeHead(statuses.shift() ?? 200).end(JSON.stringify(body));
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  return { client: createAiClient({ url, secret }, 5), seen, stop: () => server.close() };
+}
+
+test('wake waits for the service', async () => {
+  const { client, seen, stop } = await service([502, 502]);
+  await client.wake(signal);
+  expect(seen.map(({ path }) => path)).toEqual(['/health', '/health', '/health']);
+  stop();
+  await expect(client.wake(AbortSignal.timeout(50))).rejects.toThrow(AiError);
+});
+
+test('the secret and the question are sent', async () => {
+  const { client, seen, stop } = await service([], { answer: 'Yes.', sources: [0] });
+  const given = [{ title: 'A', text: 'B' }];
+  expect(await client.answer('Which?', given, signal)).toEqual({ answer: 'Yes.', sources: [0] });
+  expect(seen[0]).toMatchObject({ path: '/answer', authorization: `Bearer ${secret}` });
+  expect(JSON.parse(seen[0].body)).toEqual({ question: 'Which?', passages: given });
+  stop();
+});
+
+test('errors say what happened and never repeat the question', async () => {
+  const limit = await service([502], { error: 'limit' });
+  await expect(limit.client.questionVector('x', signal))
+    .rejects.toThrow('The AI service answered 502 (limit)');
+  limit.stop();
+  const odd = await service([500, 200, 200], { error: 'private words' });
+  const failures = [
+    odd.client.questionVector('private words', signal),
+    odd.client.answer('private words', [], signal),
+    odd.client.passages([], signal),
+  ];
+  for (const failure of failures) {
+    const error = await failure.catch((reason: unknown) => reason);
+    expect(error).toBeInstanceOf(AiError);
+    expect(JSON.stringify([(error as Error).message, (error as Error).cause])).not.toContain('private');
+  }
+  odd.stop();
+});
+
+test('fewer documents back than were sent is a failure', async () => {
+  const { client, stop } = await service([], { documents: [] });
+  const docs = (await listDocuments(db)).slice(0, 2);
+  await expect(client.passages(docs, signal)).rejects.toThrow(AiError);
+  stop();
+});
+
+test('AI settings are checked and never printed', () => {
+  const log = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const read = (AI_URL?: string, AI_SECRET?: string) =>
+    readAiConfig({ AI_URL, AI_SECRET } as unknown as NodeJS.ProcessEnv);
+  expect(read('https://ai.example.com/', secret)).toEqual({ url: 'https://ai.example.com', secret });
+  expect(read('http://ai:8000', secret)).toEqual({ url: 'http://ai:8000', secret });
+  expect(log).not.toHaveBeenCalled();
+  for (const url of [undefined, '', 'nonsense', 'http://ai.example.com', 'ftp://ai']) {
+    expect(read(url, secret)).toBeUndefined();
+  }
+  expect(read('https://ai.example.com', 'too-short')).toBeUndefined();
+  expect(log).toHaveBeenCalledTimes(6);
+  const printed = JSON.stringify(log.mock.calls);
+  for (const value of [secret, 'too-short', 'example.com']) expect(printed).not.toContain(value);
+});
