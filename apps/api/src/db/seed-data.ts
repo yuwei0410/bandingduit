@@ -1,4 +1,4 @@
-// Everything here is made up for a portfolio demo. No real bank or product is described.
+// These banks and cards are made up. The real products are in seed-products.ts.
 
 export const seedBanks = [
   { slug: 'pelangi', name: 'Pelangi Demo Bank' },
@@ -76,7 +76,7 @@ export const seedGuides = [
     'Carrying a balance can also remove the interest-free period on new purchases, so new spending may start to attract interest from the day you make it. Cash withdrawals are treated more harshly still: there is usually a fee, and interest starts immediately.',
     'Missing the payment date can add a late charge on top of the interest, and a poor payment record can make future loans harder or more expensive to get.',
     'The simplest way to avoid all of this is to set up an automatic payment for the full statement amount, and to spend only what you already have in your account. If you cannot pay in full this month, pay as much as you can, stop using the card for new purchases, and check the product terms so you know exactly what rate applies to you.',
-    'The figures on this site are made up for demonstration. For a real card, read the product disclosure sheet from the bank.',
+    'The amounts in this guide are examples. For any card, read the product disclosure sheet from the bank.',
   ]),
   guide('cashback-vs-points', 'Cashback or points: which suits you?',
     'Two kinds of rewards, and how to tell which one is worth more to you.', [

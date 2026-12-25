@@ -54,7 +54,7 @@ test('a request is saved', async () => {
   const [card] = await db.select().from(cards).where(eq(cards.slug, 'awan-lite'));
   expect(await rows()).toEqual([{
     id: input.id, name: 'Aisyah Test', phone: '0123456789', email: 'aisyah@example.com',
-    cardId: card.id, visitor: 'visitor-1', attempt: 1, createdAt: expect.any(Date), announcedAt: null,
+    cardId: card.id, productId: null, visitor: 'visitor-1', attempt: 1, createdAt: expect.any(Date), announcedAt: null,
   }]);
 });
 
