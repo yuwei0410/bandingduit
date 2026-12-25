@@ -238,3 +238,12 @@ Real credit cards replaced the made-up ones on 25 December 2026. Checked on the 
 - Lighthouse, one run per page: performance 99 on the card list and 97 on a comparison, accessibility 100
   on both.
 - Not tried on the live site: changing a product in Admin. The automated tests cover it.
+
+Savings accounts (step 2) went live on 25 December 2026. Checked on the live site that day, only by reading and asking:
+
+- The savings list shows the five accounts. Each account's page has its source link and date, and every rate that
+  takes conditions shows them. The home page, the comparison and the callback form open and mention savings.
+- `Which savings account has the highest rate?` was answered in 8 seconds with the rate's conditions, end date and
+  two sources.
+- Not tried on the live site: the filters and ticking accounts to compare, a callback request about an account,
+  changing an account in Admin, the browser tests and Lighthouse. The automated tests cover the first three.
