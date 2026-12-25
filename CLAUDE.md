@@ -20,6 +20,8 @@ The owner relies on tests rather than reading code. Explain changes, choices and
 - Lighthouse performance and accessibility stay at 90 or more.
 
 # Easy to get wrong
+- ESLint enforces the database, cookie and Gemini rules below (`eslint.config.mjs`, tried by
+  `apps/web/test/lint-rules.test.ts`). Never switch them off to get a build through.
 - Only `apps/api` touches the database.
 - API failures must answer 503, never 200: the website caches 200 answers for 5 minutes.
 - `apps/web/src/lib/api.ts` must throw on failure, never return partial or empty data. That keeps the
