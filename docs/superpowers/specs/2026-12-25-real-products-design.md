@@ -1,6 +1,6 @@
 # Real products in five categories: design
 
-Size: a project, in five steps. Status: waiting for your approval.
+Size: a project, in five steps. Status: approved on 25 December 2026.
 It builds on `2026-12-23-card-comparison-site-design.md` and replaces that design's rule that everything is made up.
 
 ## 1. Why
