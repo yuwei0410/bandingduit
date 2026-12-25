@@ -1,5 +1,7 @@
+import { CATEGORIES } from '@bandingduit/catalogue';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
+import { Fragment } from 'react';
 import { adminRequest, NotAllowedError, SignedOutError, type Viewer } from '@/lib/admin-api';
 import type { SignInProblem } from '@/lib/redirect';
 import { isCurrent, SESSION_COOKIE, signInReady } from '@/lib/session';
@@ -15,19 +17,21 @@ const PROBLEMS: Record<SignInProblem | 'ended', string> = {
 };
 
 interface Item { slug: string; title: string; visible: boolean }
-interface Content { viewer: Viewer; cards: Item[]; guides: Item[] }
+type ProductItem = Item & { category: string };
+interface Content { viewer: Viewer; products: ProductItem[]; guides: Item[] }
 
 async function readContent(): Promise<Content> {
   const data = await adminRequest<{
     viewer: Viewer;
-    adminCards: { visible: boolean; card: { slug: string; name: string } }[];
+    adminProducts: { visible: boolean; product: { category: string; slug: string; name: string } }[];
     adminGuides: { visible: boolean; guide: { slug: string; title: string } }[];
   }>(`{ viewer { role login }
-    adminCards { visible card { slug name } }
+    adminProducts { visible product { category slug name } }
     adminGuides { visible guide { slug title } } }`);
   return {
     viewer: data.viewer,
-    cards: data.adminCards.map(({ visible, card }) => ({ ...card, title: card.name, visible })),
+    products: data.adminProducts.map(
+      ({ visible, product }) => ({ ...product, title: product.name, visible })),
     guides: data.adminGuides.map(({ visible, guide }) => ({ ...guide, visible })),
   };
 }
@@ -39,7 +43,7 @@ function SignIn({ problem }: { problem?: string }) {
     <section>
       <h1>Admin</h1>
       {message && <p className="message bad" role="alert">{message}</p>}
-      <p>The owner signs in with GitHub to edit cards and guides. Everyone else can look around.</p>
+      <p>The owner signs in with GitHub to edit products and guides. Everyone else can look around.</p>
       <div className="row">
         {/* A plain link, as this is not a page. The rule takes it for one of [category]/[slug]. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
@@ -60,7 +64,7 @@ const SignOut = () => (
   </form>
 );
 
-function List({ path, items }: { path: 'cards' | 'guides'; items: Item[] }) {
+function List({ path, items }: { path: 'products' | 'guides'; items: Item[] }) {
   return (
     <ul className="admin-list">
       {items.map(({ slug, title, visible }) => (
@@ -104,9 +108,9 @@ export default async function AdminPage({ searchParams }: Props) {
     );
   }
 
-  const { viewer, cards, guides } = content;
+  const { viewer, products, guides } = content;
   const isOwner = viewer.role === 'OWNER';
-  const savedItem = [...cards, ...guides].find(({ slug }) => slug === saved);
+  const savedItem = [...products, ...guides].find(({ slug }) => slug === saved);
   return (
     <section>
       <h1>Admin</h1>
@@ -123,9 +127,15 @@ export default async function AdminPage({ searchParams }: Props) {
         <SignOut />
       </div>
       <p><Link href="/admin/requests" prefetch={false}>Callback requests</Link></p>
-      <h2>Credit cards</h2>
-      {isOwner && <Link className="button" href="/admin/new-card">Add card</Link>}
-      <List path="cards" items={cards} />
+      {CATEGORIES.map(({ slug, name, one }) => (
+        <Fragment key={slug}>
+          <h2>{name}</h2>
+          {isOwner && (
+            <Link className="button" href={`/admin/new-product/${slug}`}>Add {one}</Link>
+          )}
+          <List path="products" items={products.filter(({ category }) => category === slug)} />
+        </Fragment>
+      ))}
       <h2>Guides</h2>
       {isOwner && <Link className="button" href="/admin/new-guide">Add guide</Link>}
       <List path="guides" items={guides} />

@@ -1,5 +1,6 @@
 'use server';
 
+import { categoryBySlug } from '@bandingduit/catalogue';
 import { revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
@@ -13,20 +14,17 @@ interface SaveResult {
   result: { slug: string | null; problems: { field: string; message: string }[] };
 }
 
-/** Reads "1,200" as 1200. Anything else becomes -1, which the API refuses with an explanation. */
-const toNumber = (text: string) =>
-  /^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/.test(text.trim()) ? Number(text.replaceAll(',', '')) : -1;
+/** A change that answers with what was saved, or why not. Takes each argument's GraphQL type. */
+function mutation(name: string, types: Record<string, string>): string {
+  const names = Object.keys(types);
+  return `mutation (${names.map((arg) => `$${arg}: ${types[arg]}`).join(', ')}) {
+    result: ${name}(${names.map((arg) => `${arg}: $${arg}`).join(', ')}) {
+      slug problems { field message } } }`;
+}
 
-const mutation = (name: string, type: string, withSlug: boolean) =>
-  withSlug
-    ? `mutation ($slug: String!, $input: ${type}!) {
-        result: ${name}(slug: $slug, input: $input) { slug problems { field message } } }`
-    : `mutation ($input: ${type}!) {
-        result: ${name}(input: $input) { slug problems { field message } } }`;
-
-function explain(error: unknown): string {
+function explain(error: unknown, button: string): string {
   if (error instanceof SignedOutError) {
-    return 'Your session has ended. Sign in again in a new tab, then press Save.';
+    return `Your session has ended. Sign in again in a new tab, then press ${button}.`;
   }
   if (error instanceof NotAllowedError) return 'This account may not change anything.';
   if (error instanceof NothingSentError) {
@@ -36,13 +34,12 @@ function explain(error: unknown): string {
 }
 
 async function save(
-  tag: 'cards' | 'guides',
+  tag: 'guides' | 'products',
   query: string,
-  slug: string | null,
+  variables: { category?: string; slug?: string; input: { visible: boolean } },
   values: Record<string, string>,
-  input: Record<string, unknown>,
+  button = 'Save',
 ): Promise<FormState> {
-  const variables = { slug, input };
   if (Buffer.byteLength(JSON.stringify(variables)) > MAX_INPUT_BYTES) {
     return { values, problems: {}, message: 'This is too much text to save. Please shorten it.' };
   }
@@ -52,7 +49,7 @@ async function save(
     ({ result } = await adminChange<SaveResult>(query, variables));
   } catch (error) {
     console.error('Saving failed:', error instanceof Error ? error.message : 'unknown');
-    return { values, problems: {}, message: explain(error) };
+    return { values, problems: {}, message: explain(error, button) };
   }
 
   if (result.slug === null) {
@@ -63,35 +60,39 @@ async function save(
   // Visitors keep seeing the last good page until the new one is ready.
   revalidateTag(tag, 'max');
   // But the page of something hidden must be gone for the very next visitor.
-  if (!input.visible) revalidateTag(`${tag}:${result.slug}`, { expire: 0 });
+  if (!variables.input.visible) revalidateTag(`${tag}:${result.slug}`, { expire: 0 });
   redirect(`/admin?saved=${result.slug}`);
 }
 
-export async function saveCard(
+/** Creates a product of the category when there is no slug, and otherwise changes that one. */
+export async function saveProduct(
+  category: string,
   slug: string | null,
   _previous: FormState,
   form: FormData,
 ): Promise<FormState> {
   const values = readForm(form);
   const text = (name: string) => values[name] ?? '';
-  return save(
-    'cards',
-    mutation(slug === null ? 'createCard' : 'updateCard', 'CardInput', slug !== null),
-    slug,
-    values,
-    {
-      name: text('name'),
-      bankSlug: text('bankSlug'),
-      annualFeeRm: toNumber(text('annualFeeRm')),
-      cashbackPercent: toNumber(text('cashbackPercent')),
-      hasTravelPerks: 'hasTravelPerks' in values,
-      minAnnualIncomeRm: toNumber(text('minAnnualIncomeRm')),
-      interestRatePercent: toNumber(text('interestRatePercent')),
-      summary: text('summary'),
-      perks: text('perks').split(/\r?\n/),
-      visible: 'visible' in values,
-    },
-  );
+  const known = categoryBySlug(category);
+  const input = {
+    provider: text('provider'),
+    name: text('name'),
+    summary: text('summary'),
+    benefits: text('benefits').split(/\r?\n/),
+    // Exactly as typed: the API reads figures, and explains what it cannot read.
+    details: Object.fromEntries((known?.details ?? []).map(({ key }) => [key, text(key)])),
+    sourceName: text('sourceName'),
+    sourceUrl: text('sourceUrl'),
+    asOf: text('asOf'),
+    visible: 'visible' in values,
+  };
+  return slug === null
+    ? save('products',
+      mutation('createProduct', { category: 'String!', input: 'ProductInput!' }),
+      { category, input }, values, `Add ${known?.one}`)
+    : save('products',
+      mutation('updateProduct', { slug: 'String!', input: 'ProductInput!' }),
+      { slug, input }, values);
 }
 
 export async function saveGuide(
@@ -101,16 +102,14 @@ export async function saveGuide(
 ): Promise<FormState> {
   const values = readForm(form);
   const text = (name: string) => values[name] ?? '';
-  return save(
-    'guides',
-    mutation(slug === null ? 'createGuide' : 'updateGuide', 'GuideInput', slug !== null),
-    slug,
-    values,
-    {
-      title: text('title'),
-      summary: text('summary'),
-      body: text('body'),
-      visible: 'visible' in values,
-    },
-  );
+  const input = {
+    title: text('title'),
+    summary: text('summary'),
+    body: text('body'),
+    visible: 'visible' in values,
+  };
+  return slug === null
+    ? save('guides', mutation('createGuide', { input: 'GuideInput!' }), { input }, values)
+    : save('guides',
+      mutation('updateGuide', { slug: 'String!', input: 'GuideInput!' }), { slug, input }, values);
 }

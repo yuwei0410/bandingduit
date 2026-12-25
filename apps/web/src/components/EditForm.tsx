@@ -11,13 +11,13 @@ interface Props {
   save: Save;
   values: Record<string, string>;
   readOnly: boolean;
+  /** What the button says. */
+  button?: string;
   children: (state: FormState) => ReactNode;
 }
 
-const LABELS = { idle: 'Save', busy: 'Saving…', noAnswer: NO_ANSWER };
-
-/** What the card and guide forms share. */
-export function EditForm({ save, values, readOnly, children }: Props) {
+/** What the product and guide forms share. */
+export function EditForm({ save, values, readOnly, button = 'Save', children }: Props) {
   return (
     <>
       {readOnly && (
@@ -26,7 +26,7 @@ export function EditForm({ save, values, readOnly, children }: Props) {
       <SendForm
         send={save}
         values={values}
-        labels={LABELS}
+        labels={{ idle: button, busy: 'Saving…', noAnswer: NO_ANSWER }}
         readOnly={readOnly}
         extra={<Link href="/admin">Back to the list</Link>}
       >

@@ -11,7 +11,7 @@ interface CallbackRequest {
   name: string;
   maskedPhone: string;
   maskedEmail: string;
-  cardName: string;
+  productName: string;
   createdAt: string;
   announced: boolean;
   reveals: { login: string; at: string }[];
@@ -27,7 +27,7 @@ export default async function RequestsPage() {
     viewer: Viewer;
     callbackRequests: CallbackRequest[];
   }>(`{ viewer { role login } callbackRequests {
-    id name maskedPhone maskedEmail cardName createdAt announced reveals { login at } } }`);
+    id name maskedPhone maskedEmail productName createdAt announced reveals { login at } } }`);
   const isOwner = viewer.role === 'OWNER';
 
   return (
@@ -44,7 +44,7 @@ export default async function RequestsPage() {
           <li key={request.id} className="card">
             <h2>{request.name}</h2>
             <p>{request.maskedPhone}<br />{request.maskedEmail}</p>
-            <p>{request.cardName}<br />{formatTime(request.createdAt)}</p>
+            <p>{request.productName}<br />{formatTime(request.createdAt)}</p>
             {!request.announced && <p><span className="tag">Not on Discord yet</span></p>}
             {request.reveals.map(({ login, at }) => (
               <p key={at} className="hint">Revealed by {login}, {formatTime(at)}</p>

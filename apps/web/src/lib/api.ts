@@ -20,11 +20,9 @@ const request = <T>(
     },
   });
 
-export const CARD_FIELDS = `slug name bank { slug name } annualFeeRm cashbackPercent hasTravelPerks
-  minAnnualIncomeRm interestRatePercent summary perks`;
 export const GUIDE_FIELDS = 'slug title summary body';
 
-const PRODUCT_FIELDS = `category slug provider name summary benefits details sourceName sourceUrl asOf`;
+export const PRODUCT_FIELDS = `category slug provider name summary benefits details sourceName sourceUrl asOf`;
 
 export const fetchProducts = async (category: string): Promise<Product[]> =>
   (
