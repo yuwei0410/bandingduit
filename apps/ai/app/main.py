@@ -92,7 +92,9 @@ def create_app(
         return _error(422, "not understood")  # the usual answer repeats what was sent
 
     @app.get("/health")
-    async def health() -> dict[str, bool]:
+    async def health(response: Response) -> dict[str, bool]:
+        # Lets the website's visitors see in their browser that their call woke this service.
+        response.headers["access-control-allow-origin"] = "*"
         return {"ok": True}
 
     @app.post("/passages")

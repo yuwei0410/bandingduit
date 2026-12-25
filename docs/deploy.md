@@ -169,6 +169,7 @@ its saved pages.
     wrong, or Google may have retired a model: ask Claude to check.
 - **The Ask box keeps saying it is waking up:** open the `/health` address of `bandingduit-ai`. If it
   does not answer after 2 minutes, `AI_URL` is wrong or the service has failed.
+  If it does answer, ask again. The Render log of `bandingduit-api` shows the last answer it got.
 - **GitHub shows a red cross:** open the run and copy the failing part to Claude.
 
 ## Results
@@ -209,3 +210,17 @@ The callback form (stage 3) went live the same day. Checked on the live site:
 - Browser tests: 12 passed and 8 that change data were skipped.
 - Not checked yet: the first automatic `upkeep` run, due 25 December at about 3 am Malaysian time.
 - Lighthouse was not repeated on the live site after stage 3.
+
+The Ask box (stage 4) went live the same day. Checked on the live site:
+
+- `Which card has the highest cashback?` was answered correctly, with its source, in 10 seconds.
+- The AI service refuses calls without the secret, and no question appears in the Render logs.
+- Browser tests: 13 passed and 12 that change data or use up questions were skipped.
+- Lighthouse, one run on the Ask page: performance 98, accessibility 100.
+- **Found:** after a quiet spell, the first question failed twice with "still waking up". Once the API did
+  not start during 45 seconds of calls from Vercel. Once the AI service did not start during 80 seconds of
+  calls from the API. Calls from outside woke both, in 18 to 38 seconds. Render does not explain this
+  in what we could find. Since then the visitor's browser wakes them, and the website waits longer.
+- Not checked yet: the first question after a quiet spell with that change.
+- Not tried on the live site: an answer after an edit. The live site is never edited to test, and the
+  automated tests cover it.

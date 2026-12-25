@@ -125,6 +125,18 @@ test('an API that wakes up gets the question once', async () => {
   expect(sent()).toHaveLength(1);
 });
 
+test('an API that refuses for more than a minute still gets the question', async () => {
+  let waited = 0;
+  const pause = globalThis.setTimeout;
+  vi.spyOn(globalThis, 'setTimeout').mockImplementation(((work: () => void, ms = 0) => {
+    waited += ms;
+    return pause(work, ms);
+  }));
+  answer(result('UNKNOWN'), () => (waited < 70_000 ? down() : viewer()));
+  expect((await ask()).reply).toBeDefined();
+  expect(sent()).toHaveLength(1);
+});
+
 test('no answer is not repeated by itself', async () => {
   answer(down);
   expect(await ask()).toEqual(says('The service did not answer. Please try again.'));

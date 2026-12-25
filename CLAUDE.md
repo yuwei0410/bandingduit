@@ -43,6 +43,9 @@ The owner relies on tests rather than reading code. Explain changes, choices and
 - `AI_URL` in Render must be our own service: it receives `AI_SECRET` and the questions.
 - Local and CI answers come from `apps/ai/stand_in`. Check real quality with
   `npm run eval -w @bandingduit/api` (needs a Gemini key, wipes the test database).
+- Calls from Vercel or Render do not always wake a sleeping Render service, so the visitor's browser does
+  it (`WakeOnUse`, `/wake` in the API). `/health` and `/wake` are open to every website: never put more
+  than `{"ok":true}` there.
 - Never log what visitors type, or a database error from saving it: Drizzle and Postgres repeat the
   values. `saveRequest` in `apps/api/src/callback/repo.ts` shows how.
 - The demo admin only ever sees `callback/samples.ts`, never a visitor's request, not even masked.

@@ -17,6 +17,8 @@ export class AiError extends Error {
 }
 
 export interface AiClient {
+  /** Public, and only says whether the service is awake. */
+  healthUrl: string;
   /** Returns once the service is awake. Free hosting can take a minute. */
   wake(signal: AbortSignal): Promise<void>;
   /** The passages of each document, in the order of the documents. */
@@ -80,19 +82,23 @@ export function createAiClient({ url, secret }: AiConfig, pauseMs = PAUSE_MS): A
     return parsed.data;
   }
 
+  const healthUrl = `${url}/health`;
   return {
+    healthUrl,
     async wake(signal) {
+      let last = 'none';
       while (!signal.aborted) {
-        const response = await fetch(`${url}/health`, {
+        const response = await fetch(healthUrl, {
           redirect: 'error',
           signal: AbortSignal.any([signal, AbortSignal.timeout(HEALTH_TIMEOUT_MS)]),
         }).catch(() => undefined);
         // While a service starts, its hosting company can answer with a page of its own.
         const answer: unknown = await response?.json().catch(() => undefined);
         if (response?.ok && healthy.safeParse(answer).success) return;
+        if (response) last = String(response.status);
         await new Promise((resolve) => setTimeout(resolve, pauseMs));
       }
-      throw new AiError('The AI service did not wake up in time');
+      throw new AiError(`The AI service did not wake up in time (last answer: ${last})`);
     },
     async passages(docs, signal) {
       const documents = docs.map(({ title, text }) => ({ title, text }));

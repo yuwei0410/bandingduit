@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { CallbackForm } from '@/components/CallbackForm';
+import { WakeOnUse } from '@/components/WakeOnUse';
 import { fetchCards } from '@/lib/api';
+import { wakeAddress } from '@/lib/wake';
 
 export const revalidate = 300;
 export const maxDuration = 120; // the API can take a minute to wake up
@@ -18,7 +20,7 @@ export default async function RequestCallbackPage() {
         This is a demo. Please enter made-up details, not your real ones. Nobody will call you.
         Requests are deleted after 30 days.
       </p>
-      <CallbackForm cards={cards} />
+      <WakeOnUse url={wakeAddress('/health')}><CallbackForm cards={cards} /></WakeOnUse>
     </section>
   );
 }

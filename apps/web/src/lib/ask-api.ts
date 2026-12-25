@@ -1,6 +1,8 @@
 const TIMEOUT_MS = 90_000; // free hosting can take a minute to wake up
-// Render can answer 502 for up to half a minute while it wakes the API.
+// Render can answer 502 for a while when it wakes the API: 42 seconds of pauses in all.
 const RETRY_PAUSES_MS = [2_000, 4_000, 8_000, 12_000, 16_000];
+// A visitor who sends something waits longer. On 24 December 2026 Render refused for more than 45 seconds.
+const CHANGE_PAUSES_MS = [...RETRY_PAUSES_MS, 16_000, 16_000];
 
 export class ApiError extends Error {
   override name = 'ApiError';
@@ -60,10 +62,11 @@ export async function askPatiently<T>(
   query: string,
   variables: Record<string, unknown>,
   options: RequestInit,
+  pauses = RETRY_PAUSES_MS,
 ): Promise<T> {
   apiUrl(); // waiting does not help when this setting is missing
   let lastError: unknown;
-  for (const pause of [0, ...RETRY_PAUSES_MS]) {
+  for (const pause of [0, ...pauses]) {
     if (pause) await new Promise((resolve) => setTimeout(resolve, pause));
     try {
       return await askOnce<T>(query, variables, options);
@@ -81,8 +84,9 @@ export async function changeOnce<T>(
   variables: Record<string, unknown>,
   options: RequestInit,
 ): Promise<T> {
-  await askPatiently('{ viewer { role } }', {}, options).catch((error: unknown) => {
-    throw new NothingSentError('API did not wake up', { cause: error });
-  });
+  await askPatiently('{ viewer { role } }', {}, options, CHANGE_PAUSES_MS)
+    .catch((error: unknown) => {
+      throw new NothingSentError('API did not wake up', { cause: error });
+    });
   return askOnce<T>(mutation, variables, options);
 }

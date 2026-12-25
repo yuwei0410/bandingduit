@@ -30,6 +30,7 @@ export async function listen(server: Server) {
   await new Promise<void>((resolve) => server.listen(0, resolve));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/graphql`;
   return {
+    base: url,
     async ask(query: string, session?: string, variables?: unknown): Promise<Answer> {
       const response = await fetch(url, {
         method: 'POST',
