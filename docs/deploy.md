@@ -225,3 +225,15 @@ The Ask box (stage 4) went live the same day. Checked on the live site:
 - Not checked yet: the first question after a quiet spell with that change.
 - Not tried on the live site: an answer after an edit. The live site is never edited to test, and the
   automated tests cover it.
+
+Real credit cards replaced the made-up ones on 25 December 2026. Checked on the live site that day:
+
+- The five real cards are listed, each with its source link and date. The 15 pages opened show the new
+  notice and no made-up card.
+- An old card's address says "Page not found", and the old comparison address leads to the card list.
+- `Which cards have no annual fee?` was answered with three cards and links to its sources.
+- A callback request with made-up details arrived in Discord and in Admin.
+- Browser tests: 17 passed and 13 that change data or use up questions were skipped.
+- Lighthouse, one run per page: performance 99 on the card list and 97 on a comparison, accessibility 100
+  on both.
+- Not tried on the live site: changing a product in Admin. The automated tests cover it.

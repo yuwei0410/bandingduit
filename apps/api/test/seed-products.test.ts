@@ -37,3 +37,17 @@ test('there are enough cards, with one without a fee, one with cashback and one 
   expect(cards.some(({ cashback }) => Number(cashback) > 0)).toBe(true);
   expect(cards.some(({ travelPerks }) => travelPerks === true)).toBe(true);
 });
+
+const savings = seedProducts.filter(({ category }) => category === 'savings');
+
+test('there are five savings accounts, at least one Shariah-compliant', () => {
+  expect(savings).toHaveLength(5);
+  expect(savings.some(({ details }) => details.shariah === true)).toBe(true);
+});
+
+test('a higher rate always states its conditions', () => {
+  const higher = savings.filter(({ details }) => details.highestRate !== null
+    && details.highestRate !== details.basicRate);
+  expect(higher.length).toBeGreaterThan(0);
+  for (const { slug, details } of higher) expect(details.highestRateOn, slug).toBeTruthy();
+});
