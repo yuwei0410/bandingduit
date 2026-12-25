@@ -1,0 +1,109 @@
+import { expect, test } from 'vitest';
+import {
+  CATEGORIES, categoryBySlug, type Details, filterProducts, readAmount, readDetails, show, showDate, typed,
+} from '../src/index';
+
+const cards = categoryBySlug('cards')!;
+const shown = (key: string, details: Details) =>
+  show(cards.details.find((detail) => detail.key === key)!, details);
+
+test('each category has its own address and complete filters', () => {
+  expect(new Set(CATEGORIES.map(({ slug }) => slug)).size).toBe(CATEGORIES.length);
+  for (const { details, filters, orderForAi } of CATEGORIES) {
+    const keys = details.map(({ key }) => key);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys).toEqual(expect.arrayContaining([orderForAi, ...filters.map(({ detail }) => detail)]));
+  }
+  expect(categoryBySlug('nope')).toBeUndefined();
+});
+
+test.each([
+  ['annualFee', 0, 'No fee'], ['annualFee', 19500, 'RM 195'], ['annualFee', 16960, 'RM 169.60'],
+  ['annualFee', null, 'Check with provider'], ['cashback', 0, 'None'], ['cashback', 20, 'Up to 0.2%'],
+  ['cashback', null, 'Check with provider'], ['travelPerks', false, 'No'], ['travelPerks', true, 'Yes'],
+  ['minIncome', 3600000, 'RM 36,000'], ['interest', 1799, 'Up to 17.99%'],
+])('%s %s is shown as %s', (key, value, text) => expect(shown(key, { [key]: value })).toBe(text));
+
+test('a detail nobody filled in is unknown, not zero', () => {
+  expect(shown('annualFee', {})).toBe('Check with provider');
+});
+
+test('without cashback, what earns it does not apply', () => {
+  expect(shown('cashbackOn', { cashback: 0, cashbackOn: null })).toBe('Does not apply');
+  expect(shown('cashbackOn', { cashback: null, cashbackOn: null })).toBe('Check with provider');
+  expect(shown('cashbackOn', { cashback: 500, cashbackOn: 'Petrol' })).toBe('Petrol');
+});
+
+test('typed amounts are understood', () => {
+  const { details, problems } = readDetails(cards, {
+    annualFee: 'RM 2.50', minIncome: '36,000', interest: '18%', cashback: '0.03', cashbackOn: ' Petrol  only ',
+    travelPerks: 'yes',
+  });
+  expect(problems).toEqual([]);
+  expect(details).toEqual({
+    annualFee: 250, minIncome: 3600000, interest: 1800, cashback: 3, cashbackOn: 'Petrol only', travelPerks: true,
+  });
+});
+
+test('rates and amounts are exact', () => {
+  const { details } = readDetails(cards, { cashback: '4.35', interest: '17.99', annualFee: '1215.09' });
+  expect(details).toMatchObject({ cashback: 435, interest: 1799, annualFee: 121509 });
+});
+
+test('empty stays unknown', () => {
+  const { details, problems } = readDetails(cards, { annualFee: ' ', travelPerks: '' });
+  expect(problems).toEqual([]);
+  expect(Object.keys(details)).toEqual(cards.details.map(({ key }) => key));
+  expect(Object.values(details)).toEqual(Array(6).fill(null));
+});
+
+const AMOUNT = 'Enter an amount from 0 to 10,000,000, with at most 2 decimals, or leave it empty.';
+const RATE = 'Enter a number from 0 to 100, with at most 2 decimals, or leave it empty.';
+test.each([
+  ['annualFee', 'abc', AMOUNT], ['annualFee', '-1', AMOUNT], ['annualFee', '1.234', AMOUNT],
+  ['annualFee', '10,000,001', AMOUNT], ['annualFee', '1,20', AMOUNT], ['annualFee', '18%', AMOUNT],
+  ['interest', '101', RATE], ['interest', '100.01', RATE], ['interest', '1.234', RATE], ['interest', 'RM 5', RATE],
+  ['travelPerks', 'maybe', 'Choose Yes, No or Not known.'],
+  ['travelPerks', 'constructor', 'Choose Yes, No or Not known.'],
+  ['cashbackOn', 'x'.repeat(161), 'Please use 160 characters or fewer.'],
+])('%s refuses %s', (key, text, message) => {
+  const { details, problems } = readDetails(cards, { [key]: text });
+  expect(problems).toEqual([{ field: key, message }]);
+  expect(details[key]).toBeNull();
+});
+
+test('what the form shows gives the same value again', () => {
+  const values: Details[] = [
+    { annualFee: 16960, cashback: 435, cashbackOn: 'Petrol', travelPerks: false, minIncome: 1_000_000_000, interest: 0 },
+    { annualFee: 0, cashback: 3, cashbackOn: null, travelPerks: true, minIncome: 5, interest: 10_000 },
+    { annualFee: null, cashback: null, cashbackOn: null, travelPerks: null, minIncome: null, interest: null },
+  ];
+  for (const details of values) {
+    const text = Object.fromEntries(cards.details.map((detail) => [detail.key, typed(detail, details[detail.key])]));
+    expect(readDetails(cards, text)).toEqual({ details, problems: [] });
+  }
+});
+
+const products = [
+  { details: { annualFee: null, minIncome: 2400000, cashback: 0, travelPerks: null } },
+  { details: { annualFee: 0, minIncome: null, cashback: null, travelPerks: false } },
+  { details: { annualFee: 19500, minIncome: 6000000, cashback: 500, travelPerks: true } },
+];
+test.each([
+  [{}, [0, 1, 2]], [{ maxFee: '100' }, [0, 1]], [{ maxFee: 'RM 195' }, [0, 1, 2]], [{ income: '24,000' }, [0, 1]],
+  [{ income: '23999.99' }, [1]], [{ cashbackOnly: true }, [1, 2]], [{ travelOnly: true }, [0, 2]],
+  [{ cashbackOnly: false, travelOnly: false, maxFee: '', income: '' }, [0, 1, 2]],
+  [{ maxFee: 'abc' }, [0, 1, 2]], [{ cashbackOnly: true, income: '24000' }, [1]],
+])('the filters %j keep what fits and what is unknown', (chosen, kept) => {
+  expect(filterProducts(cards, products, chosen)).toEqual(kept.map((index) => products[index]));
+});
+
+test('visitors may type amounts in several ways', () => {
+  expect(['36000', '36,000', 'RM 36000', ' rm36,000.50 '].map(readAmount)).toEqual([3600000, 3600000, 3600000, 3600050]);
+  for (const text of ['', 'abc', '-5', '1e9', 'RM']) expect(readAmount(text)).toBeUndefined();
+});
+
+test('dates are written out', () => {
+  expect(showDate('2026-12-25')).toBe('25 December 2026');
+  expect(showDate('2026-01-02')).toBe('2 January 2026');
+});

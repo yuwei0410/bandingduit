@@ -1,0 +1,23 @@
+import type { Category, Details } from './types';
+import { readAmount } from './values';
+
+/** What a visitor chose, by filter key: a typed amount, or whether a box is ticked. */
+export type Chosen = Record<string, string | boolean | undefined>;
+
+/** Keeps a product whose figure is unknown: hiding it would say that it does not fit. */
+export function filterProducts<P extends { details: Details }>(
+  category: Category,
+  products: P[],
+  chosen: Chosen,
+): P[] {
+  return products.filter(({ details }) =>
+    category.filters.every(({ key, detail, kind }) => {
+      const choice = chosen[key];
+      const value = details[detail] ?? null;
+      if (!choice || value === null) return true;
+      if (kind === 'yes') return value === true;
+      if (kind === 'aboveZero') return Number(value) > 0;
+      const amount = readAmount(String(choice));
+      return amount === undefined || Number(value) <= amount;
+    }));
+}

@@ -11,6 +11,7 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "@bandingduit/catalogue": "*",
     "drizzle-orm": "^0.45.4",
     "graphql": "^16.15.0",
     "graphql-yoga": "^6.2.0",
