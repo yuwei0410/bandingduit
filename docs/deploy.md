@@ -77,8 +77,8 @@ Then check it: open **Admin** at the bottom of the website, look at the demo adm
 sign in with GitHub, change a card's short description, see it on the card's page after a refresh
 or two, and change it back.
 
-Admin has no delete button. To take a card or guide off the website, untick **Show on the website**.
-Anyone can read hidden cards and guides in the demo admin, so never put private text in them.
+Admin has no delete button. To take a product or guide off the website, untick **Show on the website**.
+Anyone can read hidden products and guides in the demo admin, so never put private text in them.
 
 To sign everyone out at once, change `SESSION_SECRET` in both places and redeploy both.
 
@@ -135,7 +135,8 @@ its saved pages.
 ## Check it works
 
 - The API `/health` address shows `{"ok":true}`.
-- The website's Credit cards page lists the cards, each with the source and date of its figures.
+- The website's Credit cards and Savings accounts pages list their products, each with the source and
+  date of its figures.
 - Leave it for 20 minutes, then open the Credit cards page again. It should appear quickly,
   although the API is asleep.
 

@@ -120,7 +120,8 @@ async function startNew() {
 
 test('sources name the product and its category', async () => {
   const ask = await startNew();
-  ai.reply = async () => ({ answer: 'Yes.', sources: [0, 1, 99] });
+  // The tables of both categories come first, then the closest passage.
+  ai.reply = async () => ({ answer: 'Yes.', sources: [0, 2, 99] });
   expect(await ask('Rimba Fuel petrol roadside assistance')).toEqual({
     status: 'ANSWERED', answer: 'Yes.', sources: [
       { kind: 'PRODUCT_LIST', category: 'cards', slug: null, title: 'All credit cards' },
@@ -133,6 +134,27 @@ test('sources name the product and its category', async () => {
     kind: 'GUIDE', category: null, slug: 'how-credit-card-interest-works', title: 'How credit card interest works',
   });
   expect(ai.asked[0].passages[0].text.split('\n')).toHaveLength(madeUpProducts.length);
+});
+
+test('the AI receives the table of savings accounts, and its source names that list', async () => {
+  const ask = await startNew();
+  await db.insert(products).values({
+    category: 'savings', slug: 'made-up-saver', name: 'Made-up Saver', provider: 'Ombak Demo Bank',
+    summary: 'Invented for a test.', benefits: ['Savings pots'],
+    details: {
+      basicRate: 25, highestRate: 300, highestRateOn: 'Money in a pot', minToOpen: null, shariah: false, pidm: null,
+    },
+    sourceName: 'A made-up page', sourceUrl: 'https://example.com/made-up', asOf: '2026-12-01',
+  });
+  ai.reply = async () => ({ answer: 'Yes.', sources: [1] });
+  expect((await ask('Which savings account?')).sources)
+    .toEqual([{ kind: 'PRODUCT_LIST', category: 'savings', slug: null, title: 'All savings accounts' }]);
+  const [cardList, savingsList] = ai.asked[0].passages;
+  expect([cardList.title, savingsList.title]).toEqual(['All credit cards', 'All savings accounts']);
+  expect(savingsList.text).toContain('Made-up Saver from Ombak Demo Bank.');
+  // A highest rate never reaches the AI without what it takes to get it.
+  expect(savingsList.text).toContain('Up to 3%. Conditions for the highest rate: Money in a pot.');
+  expect(cardList.text).not.toContain('Made-up Saver');
 });
 
 test('both websites can ask in turn without indexing anything twice', async () => {

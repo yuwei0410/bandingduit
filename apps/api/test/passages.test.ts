@@ -197,9 +197,17 @@ test('the first run for products indexes products and guides, not the old cards'
   expect(documents.filter((name) => name.startsWith('card:'))).toEqual([]);
 });
 
-test('savings are not part of the Ask box yet', async () => {
+test('every savings account is part of the Ask box, with what its highest rate takes', async () => {
   const documents = await listDocuments(db, true);
-  expect(documents.filter(({ category }) => category === 'savings')).toEqual([]);
+  const savings = await listProducts(db, 'savings');
+  const written = documents.filter(({ category }) => category === 'savings');
+  expect(written.map(({ slug }) => slug).sort()).toEqual(savings.map(({ slug }) => slug).sort());
+  const conditional = savings.filter(({ details }) => details.highestRateOn !== null);
+  expect(conditional.length).toBeGreaterThan(0);
+  for (const { slug, details } of conditional) {
+    expect(written.find((doc) => doc.slug === slug)!.text)
+      .toContain(`Conditions for the highest rate: ${details.highestRateOn}.`);
+  }
 });
 
 /** A small server in place of the AI service. */

@@ -6,7 +6,7 @@ import { requestCallback } from '../src/app/request-callback/actions';
 import RequestCallbackPage from '../src/app/request-callback/page';
 import ThanksPage from '../src/app/request-callback/thanks/page';
 import { NO_STATE } from '../src/lib/form-state';
-import { products } from './fixtures';
+import { accounts, products } from './fixtures';
 
 const request = vi.hoisted((): { headers: Headers } => ({ headers: new Headers() }));
 vi.mock('next/headers', () => ({
@@ -196,27 +196,32 @@ test('a form without an ID or attempt gets them, and endless text is cut before 
   expect(name.length).toBeGreaterThan(80); // so the API still says that it is too long
 });
 
-const listed = (found: object[]) =>
-  api.mockImplementation(async () => Response.json({ data: { products: found } }));
+const listed = (cards: object[], savings: object[] = []) =>
+  api.mockImplementation(async (_url, init) => {
+    const { category } = JSON.parse(init!.body as string).variables as { category: string };
+    return Response.json({ data: { products: category === 'savings' ? savings : cards } });
+  });
 const page = async (query = '') => {
   link.query = query;
   return renderToStaticMarkup(await RequestCallbackPage());
 };
 
 test('the form offers the products of every category, in named groups', async () => {
-  listed(products);
+  listed(products, accounts);
   const html = await page();
-  const options = products.map(({ slug, name }) => `<option value="${slug}">${name}</option>`);
+  const group = (label: string, found: typeof products) => `<optgroup label="${label}">`
+    + `${found.map(({ slug, name }) => `<option value="${slug}">${name}</option>`).join('')}</optgroup>`;
   expect(html).toContain('<label for="productSlug">Product of interest</label>');
   expect(html).toContain('<option value="" selected="">Choose a product</option>'
-    + `<optgroup label="Credit cards">${options.join('')}</optgroup></select>`);
+    + `${group('Credit cards', products)}${group('Savings accounts', accounts)}</select>`);
   expect(api.mock.calls.map(([, init]) => JSON.parse(init!.body as string).variables))
-    .toEqual([{ category: 'cards' }]);
+    .toEqual([{ category: 'cards' }, { category: 'savings' }]);
 });
 
 test('a link from a product page chooses that product, and an unknown one chooses nothing', async () => {
-  listed(products);
+  listed(products, accounts);
   expect(await page('product=pb-quantum-visa')).toContain('<option value="pb-quantum-visa" selected="">');
+  expect(await page('product=gxbank-gx-account')).toContain('<option value="gxbank-gx-account" selected="">');
   const unknown = await page('product=awan-lite');
   expect(unknown).toContain('<option value="" selected="">Choose a product</option>');
   expect(unknown.match(/selected/g)).toHaveLength(1);
@@ -227,10 +232,12 @@ test('a category without products gets no empty group', async () => {
   const html = await page();
   expect(html).toContain('Choose a product');
   expect(html).not.toContain('<optgroup');
+  listed(products, []);
+  expect(await page()).not.toContain('Savings accounts');
 });
 
 test('the page says that this is a demo and that nothing reaches a company', async () => {
-  listed(products);
+  listed(products, accounts);
   expect(await page()).toContain('This is a demo. Please enter made-up details, not your real ones. '
     + 'Nobody will call you. We are not connected to any company listed here, and nothing is sent to '
     + 'them. Requests are deleted after 30 days.');

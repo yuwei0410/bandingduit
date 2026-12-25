@@ -7,12 +7,12 @@ export * from './filter';
 export * from './types';
 export * from './values';
 
-/** The categories that visitors see: the menu, the home page, the lists and the Ask box. */
-export const CATEGORIES: Category[] = [cards];
+/**
+ * Every kind of product on the site, in the order of the menu. The pages, the callback form, the admin
+ * and the Ask box all follow this list.
+ */
+export const CATEGORIES: Category[] = [cards, savings];
 
-// Savings are not listed yet: the API must have the accounts before the website is built from them.
-const DESCRIBED: Category[] = [cards, savings];
-
-/** Finds any described category, listed or not. */
+/** Finds a category by its web address. */
 export const categoryBySlug = (slug: string): Category | undefined =>
-  DESCRIBED.find((category) => category.slug === slug);
+  CATEGORIES.find((category) => category.slug === slug);
