@@ -2,7 +2,8 @@
 
 Every figure about a real savings account on the site, and where it came from. The banks' websites could not be opened
 from the workspace, so this rests on **what a web search, limited to each bank's own website, showed of each page**.
-Nobody has read the pages themselves. Please compare a few with the banks' own pages before step 2 goes live.
+Nobody has read the pages themselves. Please compare a few with the banks' own pages before step 2's first pull request is merged:
+the site stores these figures at that moment, and editing the code later does not change them.
 
 - "Date" is the date that the page or document shows. Most bank pages show none; they are taken as current.
 - **Highest rate** means the most the account itself pays on money that can be taken out at any time, counting its own
