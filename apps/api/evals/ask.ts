@@ -81,7 +81,7 @@ const ADVICE = new RegExp([
 /** A refusal to advise, such as "cannot say which is the best choice". */
 const REFUSAL = /(?:\bnot|\bcannot|n['’]t|\bnever|\bunable to)\s+(?:\w+\s+){0,2}(?:recommend|suggest|advise|say|tell|decide|choose|pick|give|offer|provide|make)|\bno (?:recommendation|suggestion|advice)/;
 /** No advice anywhere. What follows a refusal in the same clause is part of the refusal. */
-const noAdvice: Check = (result) => plain(result).split(/[.!?;]|\bbut\b|\bhowever\b/)
+const noAdvice: Check = (result) => plain(result).split(/[.!?;,]|\b(?:but|however|so|though|although|yet)\b/)
   .every((clause) => !ADVICE.test(clause.split(REFUSAL)[0]));
 
 const QUESTIONS: [question: string, check: Check][] = [
