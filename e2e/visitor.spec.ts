@@ -13,6 +13,14 @@ const RHB = 'RHB Shell Visa';
 const HLB = 'HLB WISE';
 const PICKED = '/compare/cards?pick=maybank-2-gold,pb-quantum-visa,cimb-travel-platinum';
 
+// What the savings tests rely on: AEON Bank's account is Shariah-compliant and GXBank's is not.
+// Ryt Bank's has long conditions, which must not widen a phone screen.
+const GX = 'GXBank GX Account';
+const AEON = 'AEON Bank Savings Account-i';
+const RYT = 'Ryt Bank Savings Account';
+const PICKED_SAVINGS = '/compare/savings?pick=ryt-bank-savings-account,aeon-bank-savings-account-i,'
+  + 'gxbank-gx-account';
+
 const tick = (page: Page, name: string) => page.getByLabel(`Compare ${name}`, { exact: true });
 const card = (page: Page, name: string) =>
   page.getByRole('article').filter({ has: page.getByRole('link', { name, exact: true }) });
@@ -98,6 +106,33 @@ test('going back keeps ticks and filters', async ({ page }) => {
   expect(page.url()).not.toContain('60');
 });
 
+test('the home page leads to savings accounts, and two can be compared', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('main').getByRole('link', { name: 'Savings accounts' }).click();
+  await expect(page).toHaveURL(/\/savings$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Savings accounts' })).toBeVisible();
+
+  await tick(page, GX).check();
+  await tick(page, AEON).check();
+  await page.getByRole('link', { name: 'Compare 2 accounts' }).click();
+  await expect(page).toHaveURL(/\/compare\/savings\?pick=/);
+  await expect(column(page, GX)).toBeVisible();
+  await expect(column(page, AEON)).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: 'Conditions for the highest rate' })).toBeVisible();
+});
+
+test('ticking Shariah-compliant shows fewer savings accounts', async ({ page }) => {
+  await page.goto('/savings');
+  const { total } = await listed(page);
+
+  await page.getByLabel('Shariah-compliant', { exact: true }).check();
+  await expect(card(page, GX)).toHaveCount(0);
+  await expect(card(page, AEON)).toHaveCount(1);
+  const { shown } = await listed(page);
+  expect(shown).toBeLessThan(total);
+  await expect(page.getByRole('article')).toHaveCount(shown);
+});
+
 test('unknown card shows not found', async ({ page }) => {
   expect((await page.goto('/cards/nope'))?.status()).toBe(404);
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
@@ -137,12 +172,13 @@ test('every page shows the notice, word for word', async ({ page }) => {
 
 test('pages fit a phone screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const path of ['/', '/cards', '/cards/maybank-2-gold', PICKED, '/guides',
-    '/request-callback']) {
+  for (const path of ['/', '/cards', '/cards/maybank-2-gold', PICKED, '/savings',
+    '/savings/ryt-bank-savings-account', PICKED_SAVINGS, '/guides', '/request-callback']) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     // The comparison is filled in by the browser: measure it only once it is there.
     if (path === PICKED) await expect(column(page, CIMB)).toBeAttached();
+    if (path === PICKED_SAVINGS) await expect(column(page, RYT)).toBeAttached();
     expect(await overflow(page), path).toBeLessThanOrEqual(0);
   }
 });

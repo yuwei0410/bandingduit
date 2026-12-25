@@ -1,8 +1,8 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { ProductList } from '../src/components/ProductList';
-import { saveChoices } from '../src/lib/choices';
+import { NO_CHOICES, saveChoices } from '../src/lib/choices';
 import { madeUpAccount } from './fixtures';
 
 // A page built on the server has no choices. Reading them as the browser does shows what a tick does.
@@ -17,6 +17,8 @@ const account = (slug: string, shariah: boolean) => madeUpAccount(slug, {
 const accounts = [account('islamic-saver', true), account('plain-saver', false)];
 const list = () => renderToStaticMarkup(createElement(ProductList, { category: 'savings', products: accounts }));
 const names = (html: string) => [...html.matchAll(/<h2><a href="\/savings\/([\w-]+)">/g)].map(([, slug]) => slug);
+
+afterEach(() => saveChoices('savings', NO_CHOICES)); // one test's ticks must not reach the next
 
 test('the list shows the conditions of an account right after its highest rate', () => {
   const [first] = list().split('</article>');
