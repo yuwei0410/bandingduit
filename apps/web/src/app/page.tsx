@@ -1,14 +1,19 @@
+import { CATEGORIES } from '@bandingduit/catalogue';
 import Link from 'next/link';
 
 export default function Home() {
   return (
     <section className="hero">
-      <h1>Find a credit card that fits how you spend</h1>
-      <p>Filter demo cards by annual fee, income and rewards, then compare them side by side.</p>
-      <p className="row">
-        <Link href="/cards" className="button">Compare credit cards</Link>
-        <Link href="/ask">Ask a question</Link>
-      </p>
+      <h1>Compare financial products in Malaysia</h1>
+      <ul className="grid tiles">
+        {CATEGORIES.map(({ slug, name, many }) => (
+          <li key={slug} className="card">
+            <h2><Link href={`/${slug}`}>{name}</Link></h2>
+            <p>Filter {many} and compare them side by side.</p>
+          </li>
+        ))}
+      </ul>
+      <p><Link href="/ask">Ask a question</Link></p>
     </section>
   );
 }

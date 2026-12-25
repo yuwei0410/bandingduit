@@ -46,6 +46,7 @@ interface Listed {
   name: string;
   maskedPhone: string;
   maskedEmail: string;
+  cardName: string;
   createdAt: string;
   announced: boolean;
   reveals: { login: string; at: string }[];
@@ -85,7 +86,8 @@ test('requests about a product and about a card are both listed and revealed', a
     expect((await reveal(id)).data.revealContact).toMatchObject({ email: 'visitor@example.com' });
   }
   const samples = await api.ask('{ callbackRequests { productName cardName } }', await demoSession());
-  expect(samples.data.callbackRequests[0]).toEqual({ productName: 'Awan Lite', cardName: 'Awan Lite' });
+  expect(samples.data.callbackRequests[0])
+    .toEqual({ productName: 'Maybank 2 Gold', cardName: 'Maybank 2 Gold' });
 });
 
 test('the name is that of the card when the request has one', async () => {
@@ -114,6 +116,9 @@ test('the demo sees 3 masked samples and nothing of a visitor', async () => {
   await add();
   const samples = await list(await demoSession());
   expect(samples.map(({ name }) => name)).toEqual(['Aisyah Demo', 'Wei Ming Demo', 'Kavitha Demo']);
+  // The samples name real products.
+  expect(samples.map(({ cardName }) => cardName))
+    .toEqual(['Maybank 2 Gold', 'PB Quantum Visa', 'CIMB Travel Platinum']);
   for (const sample of samples) {
     expect(sample.maskedPhone).toMatch(/^01X-XXXX? \d{4}$/);
     expect(sample.maskedEmail).toMatch(/^[a-z]\*{3}@example\.com$/);

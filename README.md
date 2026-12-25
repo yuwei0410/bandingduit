@@ -1,23 +1,26 @@
 # BandingDuit
 
-A portfolio project: a Malaysian credit card comparison website.
+A portfolio project: a Malaysian website that compares financial products, starting with credit cards.
 
 **Live site:** <https://bandingduit.vercel.app>
 
-> **Demo only.** All banks, cards and rates are made up. Nothing here is financial advice.
+> **Demo only.** Not connected to any company shown. Rates and fees may be wrong or out of date:
+> check with the provider. Not financial advice.
 
 ## What it does
 
-- Lists 12 made-up credit cards, with filters for annual fee, income, cashback and travel perks.
+- Lists real Malaysian credit cards, with filters for annual fee, income, cashback and travel perks.
+  Each product shows one main source and the date ([docs/figures](docs/figures) lists where each
+  figure came from). What could not be confirmed says `Check with provider`.
 - Compares up to 3 cards side by side.
 - Offers 5 short guides about using credit cards.
-- Has an admin area where the owner, signed in with GitHub, adds, edits and hides cards and guides.
+- Has an admin area where the owner, signed in with GitHub, adds, edits and hides products and guides.
   Anyone can open a read-only demo of it from the bottom of every page.
 - Has a demo "Request a callback" form. The owner sees the requests with phone and email masked, can
   reveal them one at a time, and gets a Discord message for each. The demo admin shows made-up
   samples only.
 - Has an Ask box (retrieval-augmented generation with pgvector and Gemini). It answers only from the
-  site's own cards and guides, links its sources, and says so when it does not know.
+  site's own products and guides, links its sources, and says so when it does not know.
 
 ## How it fits together
 
@@ -38,6 +41,7 @@ flowchart LR
 | `apps/web` | The website (Next.js, React, TypeScript) |
 | `apps/api` | The GraphQL API and the database code (Node, TypeScript, Drizzle) |
 | `apps/ai` | The AI service, the only part that talks to Gemini (Python, FastAPI) |
+| `packages/catalogue` | What each product category holds and how it is shown (TypeScript) |
 | `e2e` | Tests that drive the website in a real browser |
 | `docs` | The design and the build plans |
 
@@ -112,7 +116,7 @@ npm run e2e
 - **Pages are built ahead of time and refreshed every 5 minutes.** Free hosting sleeps when idle;
   visitors still get pages immediately.
 - **The website never shows a half-loaded list.** If the API fails, the previous page stays.
-- **Only the API touches the database**, so rules such as hiding a card live in one place.
+- **Only the API touches the database**, so rules such as hiding a product live in one place.
 - **The API alone decides who may change things.** The website passes on a signed session that lasts
   8 hours; hiding buttons is only a courtesy.
 - **Signing in asks GitHub for nothing private**, and GitHub's token is thrown away after one use.
@@ -128,10 +132,10 @@ npm run e2e
   signature; it is there for a receiver that can check it.
 - **Requests are deleted after 30 days** by a daily schedule, which also wakes the sleeping API.
 - **The Ask box may only use the site's own text.** The API finds the closest passages and adds a table
-  of all cards, so "which has the highest cashback?" looks at every card. An answer that cannot name
-  its source is not shown.
+  of all products in each category, so "which has the highest cashback?" looks at every card. An
+  answer that cannot name its source is not shown.
 - **The AI service has no database.** It turns text into vectors and writes answers. What visitors may
-  see, such as hidden cards, stays the API's decision.
+  see, such as hidden products, stays the API's decision.
 - **Phone numbers, emails and IC numbers are removed from questions** before they go to Google, and
   questions are never stored or logged.
 - **Passages are indexed when somebody asks**, and only what changed since. An edit counts from the
@@ -143,5 +147,5 @@ npm run e2e
 - **The Ask box is closed in the EEA, UK and Switzerland**, where Google allows only its paid service.
 - **Tests use a stand-in for Gemini**, so they are free and give the same result every time. Real
   answers are checked with `npm run eval -w @bandingduit/api`.
-- **Rates are stored as whole numbers** (basis points) to avoid rounding errors.
+- **Rates and money are stored as whole numbers** (basis points and sen) to avoid rounding errors.
 - **Starting data is only added when missing**, so later edits survive a redeploy.

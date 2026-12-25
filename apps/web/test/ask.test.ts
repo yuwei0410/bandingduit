@@ -1,6 +1,10 @@
 import { jwtVerify } from 'jose';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { askQuestion } from '../src/app/ask/actions';
+import AskPage from '../src/app/ask/page';
+import { AskForm, Reply } from '../src/components/AskForm';
 import { NO_STATE } from '../src/lib/form-state';
 import { freeAiAllowed } from '../src/lib/region';
 
@@ -51,6 +55,7 @@ const sent = () => api.mock.calls
 async function ask(question = QUESTION) {
   const form = new FormData();
   form.set('question', question);
+  form.set('products', 'yes');
   let done = false;
   const settled = askQuestion(NO_STATE, form).finally(() => (done = true));
   // Signing takes real time and waiting for the API takes pretended time, so let both pass.
@@ -61,16 +66,15 @@ async function ask(question = QUESTION) {
   return settled;
 }
 const says = (message: string, problems: Record<string, string> = {}) =>
-  ({ values: { question: QUESTION }, problems, message });
+  ({ values: { question: QUESTION, products: 'yes' }, problems, message });
 
 test('an answer links to its sources', async () => {
   answer(result('ANSWERED', {
     answer: 'Rimba Fuel pays 8%.',
     sources: [
-      { kind: 'CARD_LIST', slug: null, title: 'All cards' },
-      { kind: 'CARD', slug: 'rimba-fuel', title: 'Rimba Fuel' },
-      { kind: 'GUIDE', slug: 'cashback-vs-points', title: 'Cashback or points' },
-      { kind: 'SOMETHING_NEW', slug: 'x', title: 'Unknown to this version' },
+      { kind: 'PRODUCT_LIST', category: 'cards', slug: null, title: 'All credit cards' },
+      { kind: 'PRODUCT', category: 'cards', slug: 'rimba-fuel', title: 'Rimba Fuel' },
+      { kind: 'GUIDE', category: null, slug: 'cashback-vs-points', title: 'Cashback or points' },
     ],
   }));
   expect(await ask()).toEqual({
@@ -79,7 +83,7 @@ test('an answer links to its sources', async () => {
       question: QUESTION,
       answer: 'Rimba Fuel pays 8%.',
       sources: [
-        { href: '/cards', title: 'All cards' },
+        { href: '/cards', title: 'All credit cards' },
         { href: '/cards/rimba-fuel', title: 'Rimba Fuel' },
         { href: '/guides/cashback-vs-points', title: 'Cashback or points' },
       ],
@@ -87,7 +91,62 @@ test('an answer links to its sources', async () => {
   });
   expect(sent()).toHaveLength(1);
   expect(sent()[0].variables).toEqual({ question: QUESTION });
+  expect(sent()[0].query).toContain('ask(question: $question, products: true)');
+  expect(sent()[0].query).toContain('sources { kind category slug title }');
   expect(api.mock.calls[0][1]).toMatchObject({ cache: 'no-store' });
+});
+
+// Sources that this website has no page for: from a newer API, or from the first version.
+const NOWHERE = [
+  { kind: 'SOMETHING_NEW', category: 'cards', slug: 'x', title: 'Unknown kind' },
+  { kind: 'CARD', category: null, slug: 'rimba-fuel', title: 'Old card' },
+  { kind: 'CARD_LIST', category: null, slug: null, title: 'Old cards' },
+  { kind: 'PRODUCT', category: 'boats', slug: 'x', title: 'Unknown category' },
+  { kind: 'PRODUCT_LIST', category: 'boats', slug: null, title: 'Unknown list' },
+  { kind: 'PRODUCT_LIST', category: null, slug: null, title: 'List of nothing' },
+  { kind: 'PRODUCT', category: 'cards', slug: null, title: 'Product without a slug' },
+];
+
+test('a source without a page here is left out, and alone it cannot back an answer', async () => {
+  answer(result('ANSWERED', {
+    answer: 'Yes.',
+    sources: [...NOWHERE, { kind: 'PRODUCT_LIST', category: 'cards', slug: null, title: 'All' }],
+  }));
+  expect((await ask()).reply!.sources).toEqual([{ href: '/cards', title: 'All' }]);
+  answer(result('ANSWERED', { answer: 'Yes.', sources: NOWHERE }));
+  expect((await ask()).reply).toEqual({ question: QUESTION, answer: null, sources: [] });
+});
+
+test('a page of the old website, still open in a tab, is asked to reload and nothing is sent', async () => {
+  answer(result('ANSWERED'));
+  const form = new FormData();
+  form.set('question', QUESTION);
+  expect(await askQuestion(NO_STATE, form)).toEqual({
+    values: { question: QUESTION },
+    problems: {},
+    message: 'This page is out of date. Please reload it, then ask again.',
+  });
+  expect(api).not.toHaveBeenCalled();
+});
+
+test('the form says that it is the current one', () => {
+  expect(renderToStaticMarkup(createElement(AskForm)))
+    .toContain('<input type="hidden" name="products" value="yes"/>');
+});
+
+test('the reply names what was searched when nothing was found', () => {
+  const Form = createElement(Reply, { question: 'Why?', answer: null, sources: [] });
+  expect(renderToStaticMarkup(Form)).toContain(
+    'I could not find that in this site&#x27;s products and guides. Try asking in another way.');
+});
+
+test('the page says what answers are made from', () => {
+  const page = renderToStaticMarkup(createElement(AskPage));
+  expect(page).toContain('<h1>Ask about products and guides</h1>');
+  expect(page).toContain(
+    'Answers are written by AI from this site&#x27;s products and guides, and can be wrong. For adults '
+    + 'only. Please do not type personal details: questions go to Google, which may use them to improve '
+    + 'its products.');
 });
 
 test('an unknown answer, or one without a source, is said to be unknown', async () => {

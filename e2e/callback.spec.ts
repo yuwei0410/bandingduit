@@ -1,30 +1,25 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { expectNotice, overflow } from './page';
 import { isLocal, signIn } from './session';
 
 const NOTICE = 'Please enter made-up details, not your real ones. Nobody will call you.';
 
-const overflow = (page: Page) =>
-  page.evaluate(() => {
-    const { scrollWidth, clientWidth } = document.documentElement;
-    return scrollWidth - clientWidth;
-  });
-
 test('the form opens from a card, with that card chosen and both notices', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto('/cards/awan-lite');
+  await page.goto('/cards/maybank-2-gold');
   await page.getByRole('link', { name: 'Request a callback about this card (demo)' }).click();
-  await expect(page.getByLabel('Card of interest')).toHaveValue('awan-lite');
+  await expect(page.getByLabel('Product of interest')).toHaveValue('maybank-2-gold');
   await expect(page.getByText(NOTICE)).toBeVisible();
-  await expect(page.getByText('All banks, cards and rates are made up')).toBeVisible();
+  await expectNotice(page);
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 });
 
 test('the form opens from the menu, and with a link to an unknown card', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Request a callback' }).click();
-  await expect(page.getByLabel('Card of interest')).toHaveValue('');
-  await page.goto('/request-callback?card=nope');
-  await expect(page.getByLabel('Card of interest')).toHaveValue('');
+  await expect(page.getByLabel('Product of interest')).toHaveValue('');
+  await page.goto('/request-callback?product=nope');
+  await expect(page.getByLabel('Product of interest')).toHaveValue('');
   await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
 });
 
@@ -52,7 +47,7 @@ test.describe('sending', () => {
   test('mistakes are marked, and the corrected request reaches the owner masked',
     async ({ page, context }) => {
       const name = `Test ${Date.now()}`;
-      await page.goto('/request-callback?card=rimba-green');
+      await page.goto('/request-callback?product=pb-quantum-visa');
       await page.getByLabel('Name').fill(name);
       await page.getByLabel('Mobile number').fill('123');
       await page.getByLabel('Email').fill('visitor@example.com');
@@ -61,7 +56,7 @@ test.describe('sending', () => {
       await expect(page.getByLabel('Mobile number')).toHaveAttribute('aria-invalid', 'true');
       await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'false');
       await expect(page.getByLabel('Name')).toHaveValue(name);
-      await expect(page.getByLabel('Card of interest')).toHaveValue('rimba-green');
+      await expect(page.getByLabel('Product of interest')).toHaveValue('pb-quantum-visa');
 
       await page.getByLabel('Mobile number').fill('+60 12-345 6789');
       await page.getByRole('button', { name: 'Send' }).click();
@@ -73,7 +68,7 @@ test.describe('sending', () => {
       const request = page.getByRole('listitem').filter({ hasText: name });
       await expect(request).toContainText('01X-XXX 6789');
       await expect(request).toContainText('v***@example.com');
-      await expect(request).toContainText('Rimba Green');
+      await expect(request).toContainText('PB Quantum Visa');
       expect(await page.content()).not.toContain('visitor@example.com');
 
       await request.getByRole('button', { name: /^Reveal phone and email/ }).click();
@@ -86,13 +81,13 @@ test.describe('sending', () => {
 
   test('sending again after a lost answer saves one request', async ({ page, context }) => {
     const name = `Twice ${Date.now()}`;
-    await page.goto('/request-callback?card=awan-lite');
+    await page.goto('/request-callback?product=maybank-2-gold');
     await page.getByLabel('Name').fill(name);
     await page.getByLabel('Mobile number').fill('012-345 6789');
     await page.getByLabel('Email').fill('first@example.com');
     let lost = 0;
     const attempts: (string | undefined)[] = [];
-    await page.route('**/request-callback?card=awan-lite', async (route) => {
+    await page.route('**/request-callback?product=maybank-2-gold', async (route) => {
       if (route.request().method() !== 'POST') return route.continue();
       attempts.push(/name="(?:_?\d+_)?attempt"\s+(\d+)/.exec(route.request().postData() ?? '')?.[1]);
       if (lost++) return route.continue();

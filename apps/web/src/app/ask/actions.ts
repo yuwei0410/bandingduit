@@ -1,5 +1,6 @@
 'use server';
 
+import { categoryBySlug } from '@bandingduit/catalogue';
 import { headers } from 'next/headers';
 import { changeOnce, NothingSentError, SignedOutError } from '@/lib/ask-api';
 import { type AskState, readForm, withProblems } from '@/lib/form-state';
@@ -12,11 +13,12 @@ const NOT_HERE = 'The Ask box is not available in your country, because of the A
 const UNAVAILABLE = 'The Ask box is not available right now. The rest of the website works.';
 const WAKING = 'The Ask box is still waking up. Please press Ask again in a minute.';
 const NO_ANSWER = 'The service did not answer. Please try again.';
+const OUT_OF_DATE = 'This page is out of date. Please reload it, then ask again.';
 
-const MUTATION = `mutation ($question: String!) { result: ask(question: $question) {
-  status answer sources { kind slug title } problems { field message } } }`;
+const MUTATION = `mutation ($question: String!) { result: ask(question: $question, products: true) {
+  status answer sources { kind category slug title } problems { field message } } }`;
 
-interface Source { kind: string; slug: string | null; title: string }
+interface Source { kind: string; category: string | null; slug: string | null; title: string }
 interface Result {
   result: {
     status: 'ANSWERED' | 'UNKNOWN' | 'REFUSED' | 'WAKING' | 'UNAVAILABLE';
@@ -32,11 +34,13 @@ function explain(error: unknown): string {
   return error instanceof NothingSentError ? WAKING : NO_ANSWER;
 }
 
-function linkTo({ kind, slug, title }: Source): { href: string; title: string }[] {
-  if (kind === 'CARD_LIST') return [{ href: '/cards', title }];
-  if (kind === 'CARD') return [{ href: `/cards/${slug}`, title }];
+/** The page a source is about. None, when this website has no page for it. */
+function linkTo({ kind, category, slug, title }: Source): { href: string; title: string }[] {
   if (kind === 'GUIDE') return [{ href: `/guides/${slug}`, title }];
-  return []; // a kind that a newer API knows and this website does not
+  const known = categoryBySlug(category ?? '');
+  if (known && kind === 'PRODUCT_LIST') return [{ href: `/${known.slug}`, title }];
+  if (known && kind === 'PRODUCT' && slug) return [{ href: `/${known.slug}/${slug}`, title }];
+  return []; // such as a kind or category that a newer API knows and this website does not
 }
 
 /** Sends a question to the API. What was typed must never be logged here. */
@@ -44,6 +48,10 @@ export async function askQuestion(_previous: AskState, form: FormData): Promise<
   const values = readForm(form);
   const question = (values.question ?? '').slice(0, LONGEST_VALUE);
   const failed = (message: string): AskState => ({ values, problems: {}, message });
+
+  // A page of the old website still open in a tab would show an answer about real cards under its
+  // old "all made up" notice. Only this website's form has the field. Remove in Part 3.
+  if (!('products' in values)) return failed(OUT_OF_DATE);
 
   const visitor = await headers();
   if (!freeAiAllowed(visitor.get('x-vercel-ip-country'))) return failed(NOT_HERE);

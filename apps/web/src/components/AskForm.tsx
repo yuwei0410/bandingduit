@@ -10,13 +10,13 @@ const LABELS = {
   idle: 'Ask', busy: 'Asking…', noAnswer: 'The service did not answer. Please try again.',
 };
 
-function Reply({ question, answer, sources }: NonNullable<AskState['reply']>) {
+export function Reply({ question, answer, sources }: NonNullable<AskState['reply']>) {
   return (
     <div className="reply">
       <p className="hint">You asked: {question}</p>
       <p>
         {answer
-          ?? 'I could not find that in this site\'s cards and guides. Try asking in another way.'}
+          ?? 'I could not find that in this site\'s products and guides. Try asking in another way.'}
       </p>
       {sources.length > 0 && (
         <>
@@ -41,9 +41,13 @@ export function AskForm() {
       after={({ reply }) => reply && <Reply {...reply} />}
     >
       {(state) => (
-        <Field name="question" label="Your question" hint="Such as: Which cards have no annual fee?" state={state}>
-          {(field) => <input {...field} autoComplete="off" />}
-        </Field>
+        <>
+          {/* Tells askQuestion that this is not an old page still open in a tab. Remove in Part 3. */}
+          <input type="hidden" name="products" value="yes" />
+          <Field name="question" label="Your question" hint="Such as: Which cards have no annual fee?" state={state}>
+            {(field) => <input {...field} autoComplete="off" />}
+          </Field>
+        </>
       )}
     </SendForm>
   );

@@ -4,30 +4,38 @@ import { useSearchParams } from 'next/navigation';
 import { type ComponentProps, Suspense, useRef } from 'react';
 import { requestCallback } from '@/app/request-callback/actions';
 import { type FormState, NOT_CONFIRMED } from '@/lib/form-state';
-import type { Card } from '@/lib/types';
+import type { Product } from '@/lib/types';
 import { Field } from './Field';
 import { SendForm } from './SendForm';
 
-type Choice = Pick<Card, 'slug' | 'name'>;
-type SelectProps = ComponentProps<'select'> & { cards: Choice[] };
+/** The products of one category, under its name. */
+export interface Group {
+  name: string;
+  products: Pick<Product, 'slug' | 'name'>[];
+}
+type SelectProps = ComponentProps<'select'> & { groups: Group[] };
 
 const LABELS = { idle: 'Send', busy: 'Sending…', noAnswer: NOT_CONFIRMED };
 
-const CardSelect = ({ cards, ...field }: SelectProps) => (
+const ProductSelect = ({ groups, ...field }: SelectProps) => (
   <select {...field}>
-    <option value="">Choose a card</option>
-    {cards.map(({ slug, name }) => <option key={slug} value={slug}>{name}</option>)}
+    <option value="">Choose a product</option>
+    {groups.map(({ name, products }) => (
+      <optgroup key={name} label={name}>
+        {products.map(({ slug, name }) => <option key={slug} value={slug}>{name}</option>)}
+      </optgroup>
+    ))}
   </select>
 );
 
-/** Starts with the card that the link named, if there is such a card. */
-function LinkedCardSelect(props: SelectProps) {
-  const linked = useSearchParams().get('card');
-  const known = props.cards.some(({ slug }) => slug === linked);
-  return <CardSelect {...props} defaultValue={props.defaultValue || (known ? linked! : '')} />;
+/** Starts with the product that the link named, if there is such a product. */
+function LinkedProductSelect(props: SelectProps) {
+  const linked = useSearchParams().get('product');
+  const known = props.groups.some(({ products }) => products.some(({ slug }) => slug === linked));
+  return <ProductSelect {...props} defaultValue={props.defaultValue || (known ? linked! : '')} />;
 }
 
-export function CallbackForm({ cards }: { cards: Choice[] }) {
+export function CallbackForm({ groups }: { groups: Group[] }) {
   // Stays the same until the page is left, so that pressing Send again cannot save twice.
   const id = useRef<string>(undefined);
   const attempts = useRef(0); // tells the API which copy is the newest
@@ -50,11 +58,11 @@ export function CallbackForm({ cards }: { cards: Choice[] }) {
           <Field name="email" label="Email" hint="Such as name@example.com" state={state}>
             {(field) => <input {...field} type="email" autoComplete="off" />}
           </Field>
-          <Field name="cardSlug" label="Card of interest" state={state}>
+          <Field name="productSlug" label="Product of interest" state={state}>
             {(field) => (
               // The page is built ahead of time, before any link is known.
-              <Suspense fallback={<CardSelect {...field} cards={cards} />}>
-                <LinkedCardSelect {...field} cards={cards} />
+              <Suspense fallback={<ProductSelect {...field} groups={groups} />}>
+                <LinkedProductSelect {...field} groups={groups} />
               </Suspense>
             )}
           </Field>

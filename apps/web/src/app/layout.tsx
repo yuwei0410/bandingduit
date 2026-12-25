@@ -1,3 +1,4 @@
+import { CATEGORIES } from '@bandingduit/catalogue';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -5,8 +6,8 @@ import { DemoNotice } from '@/components/DemoNotice';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'BandingDuit: compare credit cards (demo)', template: '%s | BandingDuit demo' },
-  description: 'A portfolio demo that compares made-up Malaysian credit cards.',
+  title: { default: 'BandingDuit: compare financial products (demo)', template: '%s | BandingDuit demo' },
+  description: 'A portfolio demo for comparing Malaysian financial products. Figures may be out of date.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -17,7 +18,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <header>
           <Link href="/" className="brand">BandingDuit</Link>
           <nav aria-label="Main">
-            <Link href="/cards">Credit cards</Link>
+            {CATEGORIES.map(({ slug, name }) => <Link key={slug} href={`/${slug}`}>{name}</Link>)}
             <Link href="/guides">Guides</Link>
             <Link href="/ask">Ask</Link>
             <Link href="/request-callback">Request a callback</Link>

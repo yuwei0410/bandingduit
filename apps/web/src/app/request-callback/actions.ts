@@ -40,6 +40,11 @@ export async function requestCallback(_previous: FormState, form: FormData): Pro
     return failed(UNAVAILABLE);
   }
 
+  // A page of the old website still open in a tab names its card in `cardSlug`. Remove in Part 3.
+  const choice = 'cardSlug' in values && !('productSlug' in values)
+    ? { cardSlug: text('cardSlug') }
+    : { productSlug: text('productSlug') };
+
   let result: Result['result'];
   try {
     ({ result } = await changeOnce<Result>(
@@ -51,7 +56,7 @@ export async function requestCallback(_previous: FormState, form: FormData): Pro
           name: text('name'),
           phone: text('phone'),
           email: text('email'),
-          cardSlug: text('cardSlug'),
+          ...choice,
         },
       },
       { cache: 'no-store', headers: { authorization: `Bearer ${pass}` } },

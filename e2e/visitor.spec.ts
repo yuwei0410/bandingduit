@@ -1,14 +1,42 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
+import { expectNotice, listed, overflow } from './page';
+
+// What the filter tests rely on in seed-products.ts:
+// - HLB WISE has a known annual fee above zero, so "Max annual fee 0" hides it.
+// - Maybank 2 Gold, PB Quantum Visa and CIMB Travel Platinum have a known annual fee of zero.
+// - Every seeded card has a known minimum income, so a very low income hides them all.
+// - PB Quantum Visa's known minimum income is higher than that of the other seeded cards.
+const MAYBANK = 'Maybank 2 Gold';
+const PB = 'PB Quantum Visa';
+const CIMB = 'CIMB Travel Platinum';
+const RHB = 'RHB Shell Visa';
+const HLB = 'HLB WISE';
+const PICKED = '/compare/cards?pick=maybank-2-gold,pb-quantum-visa,cimb-travel-platinum';
+
+const tick = (page: Page, name: string) => page.getByLabel(`Compare ${name}`, { exact: true });
+const card = (page: Page, name: string) =>
+  page.getByRole('article').filter({ has: page.getByRole('link', { name, exact: true }) });
+const column = (page: Page, name: string) => page.getByRole('columnheader', { name, exact: true });
 
 test('filter, compare and read', async ({ page }) => {
   await page.goto('/cards');
-  await expect(page.getByText('All banks, cards and rates are made up')).toBeVisible();
-  await page.getByLabel('Travel perks').check();
-  await expect(page.getByRole('article')).toHaveCount(4);
-  await page.getByLabel('Compare Awan Miles').check();
-  await page.getByLabel('Compare Pelangi Voyager').check();
+  await expectNotice(page);
+  const all = await listed(page);
+  expect(all.shown).toBe(all.total);
+  await expect(card(page, HLB)).toHaveCount(1);
+
+  await page.getByLabel('Max annual fee (RM)').fill('0');
+  await expect(card(page, HLB)).toHaveCount(0);
+  await expect(card(page, MAYBANK)).toHaveCount(1);
+  const filtered = await listed(page);
+  expect(filtered.shown).toBeLessThan(all.total);
+  await expect(page.getByRole('article')).toHaveCount(filtered.shown);
+
+  await tick(page, MAYBANK).check();
+  await tick(page, CIMB).check();
   await page.getByRole('link', { name: /^Compare/ }).click();
-  await expect(page.getByRole('columnheader', { name: 'Awan Miles' })).toBeVisible();
+  await expect(column(page, MAYBANK)).toBeVisible();
+  await expect(column(page, CIMB)).toBeVisible();
 
   await page.getByRole('link', { name: 'Guides' }).click();
   await page.getByRole('link', { name: 'Cashback or points: which suits you?' }).click();
@@ -17,50 +45,55 @@ test('filter, compare and read', async ({ page }) => {
 
 test('no match offers a reset', async ({ page }) => {
   await page.goto('/cards');
+  const { total } = await listed(page);
+  // A card with an unknown income stays listed, whatever is typed. No seeded card is one.
+  const unknown = await page.getByRole('article').locator('div')
+    .filter({ hasText: /^Minimum yearly incomeCheck with provider$/ }).count();
+
   await page.getByLabel('Your yearly income (RM)').fill('1000');
-  await expect(page.getByText('No cards match these filters.')).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(unknown);
+  await expect(page.getByText('No cards match these filters.')).toBeVisible({ visible: unknown === 0 });
   await page.getByRole('button', { name: 'Reset filters' }).click();
-  await expect(page.getByRole('article')).toHaveCount(12);
+  await expect(page.getByRole('article')).toHaveCount(total);
 });
 
 test('no more than 3 cards can be ticked', async ({ page }) => {
   await page.goto('/cards');
-  for (const name of ['Awan Lite', 'Awan Miles', 'Rimba Fuel']) {
-    await page.getByLabel(`Compare ${name}`).check();
-  }
-  await expect(page.getByLabel('Compare Ombak Online')).toBeDisabled();
-  await page.getByLabel('Compare Awan Lite').uncheck();
-  await expect(page.getByLabel('Compare Ombak Online')).toBeEnabled();
+  for (const name of [MAYBANK, PB, CIMB]) await tick(page, name).check();
+  await expect(tick(page, RHB)).toBeDisabled();
+  await tick(page, MAYBANK).uncheck();
+  await expect(tick(page, RHB)).toBeEnabled();
 });
 
 test('ticked cards hidden by a filter can still be removed', async ({ page }) => {
   await page.goto('/cards');
-  for (const name of ['Awan Lite', 'Ombak Online', 'Rimba Fuel']) {
-    await page.getByLabel(`Compare ${name}`).check();
-  }
-  await page.getByLabel('Travel perks').check();
-  await expect(page.getByLabel('Compare Awan Lite')).toHaveCount(0);
-  await expect(page.getByLabel('Compare Awan Miles')).toBeDisabled();
+  for (const name of [HLB, MAYBANK, PB]) await tick(page, name).check();
+  await page.getByLabel('Max annual fee (RM)').fill('0');
+  await expect(tick(page, HLB)).toHaveCount(0);
+  await expect(tick(page, CIMB)).toBeDisabled();
   await expect(page.getByText('You can compare up to 3 cards.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Remove Awan Lite' }).click();
-  await expect(page.getByLabel('Compare Awan Miles')).toBeEnabled();
+  await page.getByRole('button', { name: `Remove ${HLB}` }).click();
+  await expect(tick(page, CIMB)).toBeEnabled();
   await expect(page.getByText('You can compare up to 3 cards.')).toBeHidden();
 });
 
 test('going back keeps ticks and filters', async ({ page }) => {
   await page.goto('/cards');
   await page.getByLabel('Travel perks').check();
+  await page.getByLabel('Max annual fee (RM)').fill('0');
   await page.getByLabel('Your yearly income (RM)').fill('60,000');
-  await page.getByLabel('Compare Awan Miles').check();
-  const shown = await page.getByRole('article').count();
+  await tick(page, CIMB).check();
+  await expect(card(page, HLB)).toHaveCount(0);
+  const { shown } = await listed(page);
   await page.getByRole('link', { name: /^Compare/ }).click();
-  await expect(page.getByRole('columnheader', { name: 'Awan Miles' })).toBeVisible();
+  await expect(column(page, CIMB)).toBeVisible();
 
   await page.goBack();
   await expect(page.getByLabel('Travel perks')).toBeChecked();
+  await expect(page.getByLabel('Max annual fee (RM)')).toHaveValue('0');
   await expect(page.getByLabel('Your yearly income (RM)')).toHaveValue('60,000');
-  await expect(page.getByLabel('Compare Awan Miles')).toBeChecked();
+  await expect(tick(page, CIMB)).toBeChecked();
   await expect(page.getByRole('article')).toHaveCount(shown);
   expect(page.url()).not.toContain('60');
 });
@@ -70,13 +103,46 @@ test('unknown card shows not found', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
 });
 
+test('the old address of a made-up card answers not found, with a way home', async ({ page }) => {
+  expect((await page.goto('/cards/awan-lite'))?.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  await page.getByRole('link', { name: 'Go to the home page' }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test('an old comparison link ends on the card list', async ({ page }) => {
+  await page.goto('/compare?cards=awan-lite');
+  await expect(page).toHaveURL(/\/cards(\?cards=awan-lite)?$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Credit cards' })).toBeVisible();
+  expect((await listed(page)).total).toBeGreaterThan(0);
+});
+
+test('a card says where its figures come from', async ({ page }) => {
+  await page.goto('/cards/maybank-2-gold');
+  await expect(page.getByText(/^Rates as of \d{1,2} \w+ \d{4}\. Source: /)).toBeVisible();
+  const source = page.getByRole('article').getByRole('paragraph')
+    .filter({ hasText: 'Rates as of' }).getByRole('link');
+  await expect(source).toHaveAttribute('href', /^https:\/\//);
+  await expect(source).toHaveText(/\S/);
+});
+
+test('every page shows the notice, word for word', async ({ page }) => {
+  for (const path of ['/', '/cards', '/cards/maybank-2-gold', PICKED,
+    '/guides/cashback-vs-points', '/ask', '/request-callback', '/admin', '/no-such-page']) {
+    await page.goto(path);
+    await expectNotice(page);
+  }
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+});
+
 test('pages fit a phone screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const path of ['/', '/cards', '/compare?cards=awan-lite,awan-miles,rimba-fuel', '/guides']) {
+  for (const path of ['/', '/cards', '/cards/maybank-2-gold', PICKED, '/guides',
+    '/request-callback']) {
     await page.goto(path);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    expect(overflow, path).toBeLessThanOrEqual(0);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // The comparison is filled in by the browser: measure it only once it is there.
+    if (path === PICKED) await expect(column(page, CIMB)).toBeAttached();
+    expect(await overflow(page), path).toBeLessThanOrEqual(0);
   }
 });
