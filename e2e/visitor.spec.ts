@@ -162,7 +162,7 @@ test('a card says where its figures come from', async ({ page }) => {
 });
 
 test('every page shows the notice, word for word', async ({ page }) => {
-  for (const path of ['/', '/cards', '/cards/maybank-2-gold', PICKED,
+  for (const path of ['/', '/cards', '/cards/maybank-2-gold', PICKED, '/savings',
     '/guides/cashback-vs-points', '/ask', '/request-callback', '/admin', '/no-such-page']) {
     await page.goto(path);
     await expectNotice(page);
