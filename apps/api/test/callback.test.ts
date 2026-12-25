@@ -3,10 +3,11 @@ import { inspect } from 'node:util';
 import { eq, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Db } from '../src/db/client';
-import { callbackRequests, cards } from '../src/db/schema';
+import { callbackRequests, cards, products } from '../src/db/schema';
 import { seed } from '../src/db/seed';
 import { createApp } from '../src/server';
 import { listen, resetTestDb, type TestApi } from './helpers';
+import { seedMadeUp } from './made-up';
 import { admin, ownerSession, visitorPass } from './session';
 
 let db: Db;
@@ -107,6 +108,43 @@ test('a hidden card cannot be chosen, and that is said', async () => {
   await db.update(cards).set({ visible: false }).where(eq(cards.slug, 'awan-lite'));
   expect(await send())
     .toEqual(refused('cardSlug', 'This card is no longer offered. Please choose another.'));
+});
+
+const product = async (slug: string) => (await db.select().from(products).where(eq(products.slug, slug)))[0];
+const about = (productSlug: string) => ({ productSlug, cardSlug: undefined });
+
+test('a request about a product is saved', async () => {
+  expect(await send(about('pb-quantum-visa'))).toEqual(SAVED);
+  expect(await rows()).toMatchObject([{ productId: (await product('pb-quantum-visa')).id, cardId: null }]);
+});
+
+test('a request from the old website also points at the product, once it has moved', async () => {
+  await seedMadeUp(db);
+  // The move hides the made-up products, while the old website still offers their cards.
+  await db.update(products).set({ visible: false }).where(eq(products.slug, 'awan-lite'));
+  expect(await send()).toEqual(SAVED);
+  const [card] = await db.select().from(cards).where(eq(cards.slug, 'awan-lite'));
+  expect(await rows()).toMatchObject([{ productId: (await product('awan-lite')).id, cardId: card.id }]);
+});
+
+test('a hidden, unknown or missing product is refused, and that is said', async () => {
+  const gone = refused('productSlug', 'This product is no longer offered. Please choose another.');
+  const missing = refused('productSlug', 'Choose a product from the list.');
+  expect(await send(about('nope'))).toEqual(gone);
+  await db.update(products).set({ visible: false }).where(eq(products.slug, 'pb-quantum-visa'));
+  expect(await send(about('pb-quantum-visa'))).toEqual(gone);
+  expect(await send(about(''))).toEqual(missing);
+  expect(await send({ cardSlug: undefined })).toEqual(missing);
+  expect((await send({ ...about('nope'), phone: '1' })).problems.map(({ field }) => field))
+    .toEqual(['phone', 'productSlug']);
+  expect(await rows()).toEqual([]);
+});
+
+test('a corrected request can be about another product', async () => {
+  const id = randomUUID();
+  await send({ id });
+  expect(await send({ ...about('hlb-wise'), id, attempt: 2 })).toEqual(SAVED);
+  expect(await rows()).toMatchObject([{ productId: (await product('hlb-wise')).id, cardId: null }]);
 });
 
 test('sending the same form again updates it, even at the limit', async () => {

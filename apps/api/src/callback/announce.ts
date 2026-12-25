@@ -2,8 +2,8 @@ import { createHmac } from 'node:crypto';
 import { and, asc, eq, gt, isNull } from 'drizzle-orm';
 import { MIN_SECRET_LENGTH } from '../auth';
 import type { Db } from '../db/client';
-import { callbackRequests, cards } from '../db/schema';
-import { EXPIRY } from './repo';
+import { callbackRequests, cards, products } from '../db/schema';
+import { EXPIRY, productName } from './repo';
 
 const DISCORD = 'https://discord.com/api/webhooks/';
 const TIMEOUT_MS = 10_000;
@@ -32,9 +32,9 @@ export function readWebhookConfig(env: NodeJS.ProcessEnv): WebhookConfig | undef
 }
 
 /** Tells Discord that there is a request. Personal details stay here. */
-async function post({ url, secret }: WebhookConfig, cardName: string): Promise<void> {
+async function post({ url, secret }: WebhookConfig, about: string): Promise<void> {
   const body = JSON.stringify({
-    content: `New demo callback request about ${cardName}. Open Admin to see it.`,
+    content: `New demo callback request about ${about}. Open Admin to see it.`,
     allowed_mentions: { parse: [] },
   });
   const time = Math.floor(Date.now() / 1000);
@@ -68,12 +68,13 @@ export function createAnnouncer(
     let sent = 0;
     try {
       const { id, createdAt, announcedAt } = callbackRequests;
-      const waiting = await db.select({ id, cardName: cards.name }).from(callbackRequests)
-        .innerJoin(cards, eq(callbackRequests.cardId, cards.id))
+      const waiting = await db.select({ id, productName }).from(callbackRequests)
+        .leftJoin(products, eq(callbackRequests.productId, products.id))
+        .leftJoin(cards, eq(callbackRequests.cardId, cards.id))
         .where(and(isNull(announcedAt), gt(createdAt, EXPIRY)))
         .orderBy(asc(createdAt));
       for (const request of waiting) {
-        await post(config, request.cardName);
+        await post(config, request.productName);
         await db.update(callbackRequests).set({ announcedAt: new Date() })
           .where(eq(id, request.id));
         sent++;

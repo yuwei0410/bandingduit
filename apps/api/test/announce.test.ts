@@ -1,10 +1,11 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { type Announcer, createAnnouncer, readWebhookConfig } from '../src/callback/announce';
 import type { Db } from '../src/db/client';
-import { callbackRequests, cards } from '../src/db/schema';
+import { callbackRequests, cards, products } from '../src/db/schema';
 import { seed } from '../src/db/seed';
 import { createApp } from '../src/server';
 import { listen, resetTestDb, type TestApi } from './helpers';
@@ -90,6 +91,15 @@ test('a saved request is announced without personal details', async () => {
     content: 'New demo callback request about Awan Lite. Open Admin to see it.',
     allowed_mentions: { parse: [] },
   });
+});
+
+test('a request about a product is announced with its name', async () => {
+  await addWaiting(1);
+  const [{ id: productId }] = await db.select().from(products).where(eq(products.slug, 'hlb-wise'));
+  await db.update(callbackRequests).set({ productId, cardId: null });
+  await announcer().run();
+  expect(received.map(({ body }) => (JSON.parse(body) as { content: string }).content))
+    .toEqual(['New demo callback request about HLB WISE. Open Admin to see it.']);
 });
 
 test('the signature proves who sent the message and when', async () => {
