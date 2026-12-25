@@ -11,7 +11,7 @@ export default function ThanksPage() {
         Thank you. Your demo request was saved. Nobody will call you, and it is deleted after 30
         days.
       </p>
-      <p><Link href="/cards">Back to all cards</Link></p>
+      <p><Link href="/">Back to the home page</Link></p>
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import { askPatiently } from './ask-api';
-import type { Card, Guide, Product } from './types';
+import type { Guide, Product } from './types';
 
 const REVALIDATE_SECONDS = 300;
 
@@ -8,7 +8,7 @@ const REVALIDATE_SECONDS = 300;
  * so a page that is already cached stays as it is instead of being replaced by an empty one.
  */
 const request = <T>(
-  tag: 'cards' | 'guides' | 'products',
+  tag: 'guides' | 'products',
   query: string,
   variables: { category?: string; slug?: string } = {},
 ): Promise<T> =>
@@ -23,9 +23,6 @@ const request = <T>(
 export const CARD_FIELDS = `slug name bank { slug name } annualFeeRm cashbackPercent hasTravelPerks
   minAnnualIncomeRm interestRatePercent summary perks`;
 export const GUIDE_FIELDS = 'slug title summary body';
-
-export const fetchCards = async (): Promise<Card[]> =>
-  (await request<{ cards: Card[] }>('cards', `{ cards { ${CARD_FIELDS} } }`)).cards;
 
 const PRODUCT_FIELDS = `category slug provider name summary benefits details sourceName sourceUrl asOf`;
 

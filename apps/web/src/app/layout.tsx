@@ -6,8 +6,8 @@ import { DemoNotice } from '@/components/DemoNotice';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'BandingDuit: compare credit cards (demo)', template: '%s | BandingDuit demo' },
-  description: 'A portfolio demo that compares made-up Malaysian credit cards.',
+  title: { default: 'BandingDuit: compare financial products (demo)', template: '%s | BandingDuit demo' },
+  description: 'A portfolio demo for comparing Malaysian financial products. Figures may be out of date.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

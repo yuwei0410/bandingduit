@@ -51,7 +51,7 @@ export async function requestCallback(_previous: FormState, form: FormData): Pro
           name: text('name'),
           phone: text('phone'),
           email: text('email'),
-          cardSlug: text('cardSlug'),
+          productSlug: text('productSlug'),
         },
       },
       { cache: 'no-store', headers: { authorization: `Bearer ${pass}` } },

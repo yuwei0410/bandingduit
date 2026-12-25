@@ -15,7 +15,10 @@ The owner relies on tests rather than reading code. Explain changes, choices and
 
 # Product rules
 - Free services only. If something asks for payment or a card, stop and ask.
-- All banks, cards and rates are made up, and every bank name contains "Demo".
+- Products are real. Never publish a figure without a source and a date (`seed-products.ts`, `docs/figures/`).
+- Never guess a figure: leave it empty, and the site says `Check with provider`.
+- Never show a made-up card again.
+- Names are plain text: no logos, no links that earn money, nothing that suggests we work with or recommend a company.
 - The demo notice in `DemoNotice.tsx` stays on every page, word for word.
 - Lighthouse performance and accessibility stay at 90 or more.
 
@@ -28,8 +31,10 @@ The owner relies on tests rather than reading code. Explain changes, choices and
   last good page online while the API is down.
 - `/health` must not touch the database, or hosting checks would keep it awake.
 - The website build fetches from the API, so `API_URL` must point to a running one.
-- Rates are stored in basis points (100 = 1%).
-- The seed only adds missing rows. Editing `seed-data.ts` does not change rows that already exist.
+- Each category (its details, how they are read and shown, its filters) is described in `packages/catalogue`.
+- Rates are stored in basis points (100 = 1%), money in sen (100 = RM 1).
+- `seed-data.ts` holds the guides and the old made-up cards; real products are in `seed-products.ts`.
+- The seed only adds missing rows. Editing either file does not change rows that already exist.
 - After changing `schema.ts`, run `npm run db:generate -w @bandingduit/api` and commit the new SQL.
   Never edit a migration that is already on `main`: it runs by itself when the API starts.
 - Render redeploys the API from `main` once checks pass, so merging can change the live site.

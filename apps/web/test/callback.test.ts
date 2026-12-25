@@ -1,14 +1,21 @@
 import { jwtVerify } from 'jose';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { requestCallback } from '../src/app/request-callback/actions';
+import RequestCallbackPage from '../src/app/request-callback/page';
+import ThanksPage from '../src/app/request-callback/thanks/page';
 import { NO_STATE } from '../src/lib/form-state';
+import { products } from './fixtures';
 
 const request = vi.hoisted((): { headers: Headers } => ({ headers: new Headers() }));
 vi.mock('next/headers', () => ({
   headers: async () => request.headers,
   cookies: async () => { throw new Error('The public form must not read cookies'); },
 }));
+const link = vi.hoisted(() => ({ query: '' }));
 vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(link.query),
   redirect: (to: string) => {
     throw new Error(`redirect:${to}`);
   },
@@ -39,6 +46,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   api.mockReset();
   logged.length = 0;
+  link.query = '';
 });
 
 function answer(change: () => Response, wake: () => Response = viewer) {
@@ -54,7 +62,7 @@ const sent = (kind: 'mutation' | 'viewer'): Sent[] =>
 
 const TYPED = {
   id: '7b0f3c1e-52a4-4c55-9d51-0d7f3f2f1a11', name: 'Aisyah Test', phone: '012-345 6789',
-  email: 'aisyah@example.com', cardSlug: 'awan-lite', attempt: '2',
+  email: 'aisyah@example.com', productSlug: 'pb-quantum-visa', attempt: '2',
 };
 async function send(values: Record<string, string> = TYPED) {
   const form = new FormData();
@@ -165,4 +173,48 @@ test('a form without an ID or attempt gets them, and endless text is cut before 
   expect(id).toMatch(/^[0-9a-f-]{36}$/);
   expect(name.length).toBeLessThanOrEqual(1_000);
   expect(name.length).toBeGreaterThan(80); // so the API still says that it is too long
+});
+
+const listed = (found: object[]) =>
+  api.mockImplementation(async () => Response.json({ data: { products: found } }));
+const page = async (query = '') => {
+  link.query = query;
+  return renderToStaticMarkup(await RequestCallbackPage());
+};
+
+test('the form offers the products of every category, in named groups', async () => {
+  listed(products);
+  const html = await page();
+  const options = products.map(({ slug, name }) => `<option value="${slug}">${name}</option>`);
+  expect(html).toContain('<label for="productSlug">Product of interest</label>');
+  expect(html).toContain('<option value="" selected="">Choose a product</option>'
+    + `<optgroup label="Credit cards">${options.join('')}</optgroup></select>`);
+  expect(api.mock.calls.map(([, init]) => JSON.parse(init!.body as string).variables))
+    .toEqual([{ category: 'cards' }]);
+});
+
+test('a link from a product page chooses that product, and an unknown one chooses nothing', async () => {
+  listed(products);
+  expect(await page('product=pb-quantum-visa')).toContain('<option value="pb-quantum-visa" selected="">');
+  const unknown = await page('product=awan-lite');
+  expect(unknown).toContain('<option value="" selected="">Choose a product</option>');
+  expect(unknown.match(/selected/g)).toHaveLength(1);
+});
+
+test('a category without products gets no empty group', async () => {
+  listed([]);
+  const html = await page();
+  expect(html).toContain('Choose a product');
+  expect(html).not.toContain('<optgroup');
+});
+
+test('the page says that this is a demo and that nothing reaches a company', async () => {
+  listed(products);
+  expect(await page()).toContain('This is a demo. Please enter made-up details, not your real ones. '
+    + 'Nobody will call you. We are not connected to any company listed here, and nothing is sent to '
+    + 'them. Requests are deleted after 30 days.');
+});
+
+test('the thank-you page leads to the home page', () => {
+  expect(renderToStaticMarkup(createElement(ThanksPage))).toContain('<a href="/">');
 });

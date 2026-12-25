@@ -21,7 +21,8 @@ About four steps, all on free plans. Button names on these sites may differ slig
 4. Wait until the service shows **Live**, then open its address with `/health` on the end.
    You should see `{"ok":true}`.
 
-The database tables and sample cards are created automatically when the API starts.
+The database tables, the guides and the real products are created automatically when the API
+starts.
 
 ## 3. Website (Vercel)
 
@@ -122,8 +123,8 @@ Until this is done, the Ask box says it is not available and the rest of the sit
    at the top of `bandingduit-ai`, such as `https://bandingduit-ai.onrender.com`. Do not guess it: a
    wrong address could belong to somebody else. Save and deploy.
 
-Then ask `Which card has the highest cashback?` on the website. The first question is the slowest,
-because all cards and guides are indexed then.
+Then ask `Which cards have no annual fee?` on the website. The first question is the slowest,
+because all products and guides are indexed then.
 
 If the key ever leaks, delete it in Google AI Studio, make a new one and replace the value in Render.
 
@@ -133,10 +134,10 @@ its saved pages.
 
 ## Check it works
 
-- [x] The API `/health` address shows `{"ok":true}`.
-- [x] The website's Credit cards page shows 12 cards.
-- [x] Leave it for 20 minutes, then open the Credit cards page again. It should appear quickly,
-      although the API is asleep.
+- The API `/health` address shows `{"ok":true}`.
+- The website's Credit cards page lists the cards, each with the source and date of its figures.
+- Leave it for 20 minutes, then open the Credit cards page again. It should appear quickly,
+  although the API is asleep.
 
 ## If it does not work
 

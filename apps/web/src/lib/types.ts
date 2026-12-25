@@ -14,7 +14,7 @@ export interface Product {
   asOf: string;
 }
 
-/** The old card shape, which the callback form and admin still use. */
+/** The old card shape, which admin still uses. */
 export interface Card {
   slug: string;
   name: string;

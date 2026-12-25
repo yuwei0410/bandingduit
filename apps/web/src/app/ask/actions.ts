@@ -1,5 +1,6 @@
 'use server';
 
+import { categoryBySlug } from '@bandingduit/catalogue';
 import { headers } from 'next/headers';
 import { changeOnce, NothingSentError, SignedOutError } from '@/lib/ask-api';
 import { type AskState, readForm, withProblems } from '@/lib/form-state';
@@ -13,10 +14,10 @@ const UNAVAILABLE = 'The Ask box is not available right now. The rest of the web
 const WAKING = 'The Ask box is still waking up. Please press Ask again in a minute.';
 const NO_ANSWER = 'The service did not answer. Please try again.';
 
-const MUTATION = `mutation ($question: String!) { result: ask(question: $question) {
-  status answer sources { kind slug title } problems { field message } } }`;
+const MUTATION = `mutation ($question: String!) { result: ask(question: $question, products: true) {
+  status answer sources { kind category slug title } problems { field message } } }`;
 
-interface Source { kind: string; slug: string | null; title: string }
+interface Source { kind: string; category: string | null; slug: string | null; title: string }
 interface Result {
   result: {
     status: 'ANSWERED' | 'UNKNOWN' | 'REFUSED' | 'WAKING' | 'UNAVAILABLE';
@@ -32,11 +33,13 @@ function explain(error: unknown): string {
   return error instanceof NothingSentError ? WAKING : NO_ANSWER;
 }
 
-function linkTo({ kind, slug, title }: Source): { href: string; title: string }[] {
-  if (kind === 'CARD_LIST') return [{ href: '/cards', title }];
-  if (kind === 'CARD') return [{ href: `/cards/${slug}`, title }];
+/** The page a source is about. None, when this website has no page for it. */
+function linkTo({ kind, category, slug, title }: Source): { href: string; title: string }[] {
   if (kind === 'GUIDE') return [{ href: `/guides/${slug}`, title }];
-  return []; // a kind that a newer API knows and this website does not
+  const known = categoryBySlug(category ?? '');
+  if (known && kind === 'PRODUCT_LIST') return [{ href: `/${known.slug}`, title }];
+  if (known && kind === 'PRODUCT' && slug) return [{ href: `/${known.slug}/${slug}`, title }];
+  return []; // such as a kind or category that a newer API knows and this website does not
 }
 
 /** Sends a question to the API. What was typed must never be logged here. */
