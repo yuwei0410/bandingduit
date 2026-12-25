@@ -131,6 +131,14 @@ test('the page says what answers are made from', () => {
     + 'its products.');
 });
 
+test('an unknown answer, or one without a source, is said to be unknown', async () => {
+  const unknown = { ...says(''), reply: { question: QUESTION, answer: null, sources: [] } };
+  answer(result('UNKNOWN'));
+  expect(await ask()).toEqual(unknown);
+  answer(result('ANSWERED', { answer: 'Trust me.' }));
+  expect(await ask()).toEqual(unknown);
+});
+
 test('a refused question keeps its text and shows why', async () => {
   answer(result('REFUSED', { problems: [{ field: 'question', message: 'Too long.' }] }));
   expect(await ask())
