@@ -88,6 +88,16 @@ test('requests about a product and about a card are both listed and revealed', a
   expect(samples.data.callbackRequests[0]).toEqual({ productName: 'Awan Lite', cardName: 'Awan Lite' });
 });
 
+test('the name is that of the card when the request has one', async () => {
+  // The old website still renames cards, and the old API changes only the card of a request.
+  const id = await add();
+  const [{ id: productId }] = await db.select().from(products).where(sql`slug = 'hlb-wise'`);
+  await db.update(callbackRequests).set({ productId }).where(sql`id = ${id}`);
+  await db.update(cards).set({ name: 'Awan Renamed' }).where(sql`slug = 'awan-lite'`);
+  const { data } = await api.ask('{ callbackRequests { productName } }', await ownerSession());
+  expect(data.callbackRequests).toEqual([{ productName: 'Awan Renamed' }]);
+});
+
 test('the list stops at the newest 100', async () => {
   const [{ id: cardId }] = await db.select().from(cards).limit(1);
   await db.insert(callbackRequests).values(Array.from({ length: 101 }, (_, i) => ({

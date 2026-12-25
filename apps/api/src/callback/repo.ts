@@ -15,8 +15,11 @@ const SAVING_LOCK = 1; // any fixed number that nothing else in this database us
 /** Requests older than this are deleted, and are not shown while they wait for that. */
 export const EXPIRY = sql`now() - interval '30 days'`;
 
-/** What a request is about. A request from the first version of the website may only have a card. */
-export const productName = sql<string>`coalesce(${products.name}, ${cards.name})`;
+/**
+ * What a request is about. A card comes first: only the first version of the website sends one, and
+ * the API of that time changes the card of a request without its product.
+ */
+export const productName = sql<string>`coalesce(${cards.name}, ${products.name})`;
 
 export interface CallbackResult { saved: boolean; problems: Problem[] }
 
