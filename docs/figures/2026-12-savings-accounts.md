@@ -8,6 +8,7 @@ Nobody has read the pages themselves. Please compare a few with the banks' own p
 - **Highest rate** means the most the account itself pays on money that can be taken out at any time, counting its own
   pots, jars or pockets. Offers that need money left in for a set time are not counted. An offer with an end date is
   shown with that date. One that has ended, or ends before step 2 can go live, is left out.
+- Ryt's offer to new customers (4% for the first 30 days) is not shown: no limit or end date for it was found.
 - For a Shariah-compliant account the rate is a profit rate, not interest.
 
 ## GXBank GX Account
@@ -65,11 +66,11 @@ Link on the site: [Ryt Bank, Savings Account](https://www.rytbank.my/savings-acc
 |---|---|---|---|---|
 | Basic rate | 2.05% | "Base 2.05% p.a.", for the Main Account and Save Pocket | Own page | none |
 | Highest rate | Up to 4% | 2.05% plus a 1.95% bonus | [Campaign terms](https://www.rytbank.my/bonus-interest-campaign) | 18 June 2026 to 1 February 2027 |
-| Conditions | First RM 20,000 in Save Pockets; 5 qualifying payments of RM 10 or more, one a day, unlock 30 days; until 1 February 2027 | Five stamps unlock 30 days. The terms count card spending; the savings page also counts JomPAY bills, so the site says "qualifying payments" | Campaign terms; own page | as above |
+| Conditions | First RM 20,000 in Save Pockets; 5 qualifying payments of RM 10 or more, one a day, unlock 30 days; until 1 February 2027 | Five stamps unlock 30 days. Money above RM20,000 earns 2.05%. The terms count card spending; the savings page also counts JomPAY bills, so the site says "qualifying payments" | Campaign terms; own page | as above |
 | Minimum to open | RM 1 | Activate with RM1 | Own page | none |
 | Shariah-compliant | No | A conventional product, "not Shariah-compliant" | [Help centre](https://support.rytbank.my/articles/49505736995097) | none |
 | Protected by PIDM | Yes | Up to RM250,000 for each depositor | Own page | none |
-| Benefit: new customers | 4% for the first 30 days | As said | Own page | none |
+| Benefit: daily interest | Worked out daily | "Earned daily" | Own page | none |
 | Benefit: limit | The bonus is first come, first served | A limit on total deposits | Campaign terms | 2026 |
 
 ## Maybank Basic Savings Account
@@ -78,7 +79,7 @@ Link on the site: [Maybank, Basic Savings Account](https://www.maybank2u.com.my/
 
 | Detail | On the site | What the source says | Source | Date |
 |---|---|---|---|---|
-| Basic rate | 0.25% | 0.25% a year on every balance. An older page shows 0.30% to 0.65% without saying clearly for which account | Own page; [rates page](https://www.maybank2u.com.my/maybank2u/malaysia/en/personal/rates/saving_account_rates.page) | 11 July 2025 |
+| Basic rate | 0.25% | 0.25% a year on every balance. An older page shows 0.30% to 0.65% without saying clearly for which account. [The rate change of 1 June 2026](https://www.maybank2u.com.my/maybank2u/malaysia/en/personal/announcements/2026/may/board-rate-revision-selected-acc.page) lists other accounts, not this one | Own page; [rates page](https://www.maybank2u.com.my/maybank2u/malaysia/en/personal/rates/saving_account_rates.page) | 11 July 2025 |
 | Highest rate | Up to 0.25% | One rate only | As above | 11 July 2025 |
 | Conditions | Does not apply | The highest rate is the basic rate | | |
 | Minimum to open | RM 20 | RM20 | Own page | none |
