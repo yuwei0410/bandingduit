@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { inspect } from 'node:util';
-import { categoryBySlug } from '@bandingduit/catalogue';
+import { CATEGORIES, categoryBySlug } from '@bandingduit/catalogue';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { AiError, createAiClient, readAiConfig } from '../src/ask/client';
@@ -190,9 +190,16 @@ test('the table lists every visible product, by income, unknown income last', as
 test('the first run for products indexes products and guides, not the old cards', async () => {
   await refreshPassages(db, ai, signal, true);
   const documents = await indexedDocuments();
-  expect(documents.filter((name) => name.startsWith('product:'))).toHaveLength((await listProducts(db)).length);
+  const listed = (await listProducts(db))
+    .filter(({ category }) => CATEGORIES.some(({ slug }) => slug === category));
+  expect(documents.filter((name) => name.startsWith('product:'))).toHaveLength(listed.length);
   expect(documents.filter((name) => name.startsWith('guide:'))).toHaveLength(5);
   expect(documents.filter((name) => name.startsWith('card:'))).toEqual([]);
+});
+
+test('savings are not part of the Ask box yet', async () => {
+  const documents = await listDocuments(db, true);
+  expect(documents.filter(({ category }) => category === 'savings')).toEqual([]);
 });
 
 /** A small server in place of the AI service. */

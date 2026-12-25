@@ -96,6 +96,26 @@ test('the owner adds a product and visitors see it, with exact values', async ()
   });
 });
 
+test('the owner can save a savings account as typed', async () => {
+  const input = {
+    ...PRODUCT, name: 'Awan Demo Saver',
+    details: {
+      basicRate: '2.05', highestRate: '4', highestRateOn: 'Money in a pocket', minToOpen: 'RM 20',
+      shariah: 'yes', pidm: 'yes',
+    },
+  };
+  const { data, errors } = await api.ask(MUTATIONS.createProduct, await ownerSession(), { category: 'savings', input });
+  expect(errors).toBeUndefined();
+  expect(data.r).toEqual({ slug: 'awan-demo-saver', problems: [] });
+  expect((await stored('awan-demo-saver')).product).toMatchObject({
+    category: 'savings',
+    details: {
+      basicRate: 205, highestRate: 400, highestRateOn: 'Money in a pocket', minToOpen: 2000,
+      shariah: true, pidm: true,
+    },
+  });
+});
+
 test('an empty or missing detail is stored as not known', async () => {
   await save('createProduct', { ...PRODUCT, details: { annualFee: '', cashback: '0' } });
   expect((await stored('awan-demo-cafe-2')).product.details).toEqual({

@@ -45,6 +45,16 @@ test('visitors get every field, in order of name, and unknown stays null', async
   expect(data.products).toContainEqual(madeUpProducts.find(({ slug }) => slug === 'ombak-mystery'));
 });
 
+test('visitors get the five savings accounts', async () => {
+  await seed(db);
+  const { data, errors } = await api.ask('{ products(category: "savings") { name } }');
+  expect(errors).toBeUndefined();
+  expect((data.products as { name: string }[]).map(({ name }) => name)).toEqual([
+    'AEON Bank Savings Account-i', 'Boost Bank Savings Account', 'GXBank GX Account',
+    'Maybank Basic Savings Account', 'Ryt Bank Savings Account',
+  ]);
+});
+
 test('a hidden product is not returned', async () => {
   await seedMadeUp(db);
   await db.update(products).set({ visible: false }).where(eq(products.slug, 'awan-lite'));
