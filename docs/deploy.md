@@ -208,7 +208,9 @@ The callback form (stage 3) went live the same day. Checked on the live site:
 - The `upkeep` job was started by hand in Vercel and succeeded. Nothing was 30 days old yet, so the
   deleting itself is only covered by the automated tests.
 - Browser tests: 12 passed and 8 that change data were skipped.
-- Not checked yet: the first automatic `upkeep` run, due 25 December at about 3 am Malaysian time.
+- The first automatic `upkeep` run was due on 25 December at about 3 am Malaysian time, and no request
+  from it shows in the API's log. The reason is not known yet. The API also deletes old requests each
+  time it starts.
 - Lighthouse was not repeated on the live site after stage 3.
 
 The Ask box (stage 4) went live the same day. Checked on the live site:
@@ -221,6 +223,7 @@ The Ask box (stage 4) went live the same day. Checked on the live site:
   not start during 45 seconds of calls from Vercel. Once the AI service did not start during 80 seconds of
   calls from the API. Calls from outside woke both, in 18 to 38 seconds. Render does not explain this
   in what we could find. Since then the visitor's browser wakes them, and the website waits longer.
-- Not checked yet: the first question after a quiet spell with that change.
+- With that change, on 25 December: the first question after both services had fallen asleep was
+  answered on the first press, in 50 seconds. This was one run, with the button pressed at once.
 - Not tried on the live site: an answer after an edit. The live site is never edited to test, and the
   automated tests cover it.
