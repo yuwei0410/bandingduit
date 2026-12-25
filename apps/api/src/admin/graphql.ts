@@ -77,7 +77,7 @@ export const adminTypeDefs = /* GraphQL */ `
 interface Context { viewer: Viewer }
 
 /** Wraps an admin question so that it is only answered for the owner and the demo account. */
-const forReaders =
+export const forReaders =
   <Args, Result>(answer: (args: Args) => Result) =>
   (_: unknown, args: Args, { viewer }: Context): Result => {
     requireReader(viewer);
@@ -85,7 +85,7 @@ const forReaders =
   };
 
 /** The same for changes, which only the owner may make. */
-const forOwner =
+export const forOwner =
   <Args, Result>(change: (args: Args) => Result) =>
   (_: unknown, args: Args, { viewer }: Context): Result => {
     requireOwner(viewer);

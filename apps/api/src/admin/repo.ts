@@ -5,8 +5,8 @@ import { cardInput, guideInput, type Problem, problemsIn, slugify } from './inpu
 
 export interface SaveResult { slug: string | null; problems: Problem[] }
 
-const saved = (slug: string): SaveResult => ({ slug, problems: [] });
-const refused = (...problems: Problem[]): SaveResult => ({ slug: null, problems });
+export const saved = (slug: string): SaveResult => ({ slug, problems: [] });
+export const refused = (...problems: Problem[]): SaveResult => ({ slug: null, problems });
 
 /** Adds a card, or changes the one with this slug. The slug never changes, so links keep working. */
 export async function saveCard(db: Db, slug: string | null, input: unknown): Promise<SaveResult> {
