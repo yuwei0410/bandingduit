@@ -27,13 +27,20 @@ async function saveGroup(db: Db, docs: Doc[], parts: Awaited<ReturnType<AiClient
 }
 
 /**
- * Makes the passages match the visible cards and guides. It asks the AI only about what changed,
- * and saves group by group, so that a failure halfway loses little. Returns what may be searched.
+ * Makes the passages match what is visible. It asks the AI only about what changed, and saves
+ * group by group, so that a failure halfway loses little. Returns what may be searched.
  */
-export async function refreshPassages(db: Db, ai: AiClient, signal: AbortSignal): Promise<Doc[]> {
-  const docs = await listDocuments(db);
+export async function refreshPassages(
+  db: Db,
+  ai: AiClient,
+  signal: AbortSignal,
+  forProducts = false,
+): Promise<Doc[]> {
+  const docs = await listDocuments(db, forProducts);
   const { kind, slug, hash } = passages;
-  const stored = await db.selectDistinct({ kind, slug, hash }).from(passages);
+  const stored = await db.selectDistinct({ kind, slug, hash }).from(passages)
+    // The other version of the website still needs the passages of the other kind.
+    .where(inArray(kind, [forProducts ? 'product' : 'card', 'guide']));
   const key = (doc: Pick<Doc, 'kind' | 'slug' | 'hash'>) => `${doc.kind} ${doc.slug} ${doc.hash}`;
 
   const wanted = new Set(docs.map(key));

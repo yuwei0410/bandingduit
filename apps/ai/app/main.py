@@ -38,7 +38,7 @@ class Asked(BaseModel):
 
 
 class AskedWithPassages(Asked):
-    passages: Annotated[list[Source], Field(min_length=1, max_length=8)]
+    passages: Annotated[list[Source], Field(min_length=1, max_length=12)]
 
 
 class Passage(BaseModel):

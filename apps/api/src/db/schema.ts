@@ -79,10 +79,10 @@ export const contactReveals = pgTable('contact_reveals', {
  */
 export const passages = pgTable('passages', {
   id: serial('id').primaryKey(),
-  kind: text('kind', { enum: ['card', 'guide'] }).notNull(),
+  kind: text('kind', { enum: ['product', 'card', 'guide'] }).notNull(),
   slug: text('slug').notNull(),
   position: integer('position').notNull(),
-  hash: text('hash').notNull(), // of the whole card or guide, to notice changes
+  hash: text('hash').notNull(), // of the whole document, to notice changes
   title: text('title').notNull(),
   text: text('text').notNull(),
   embedding: vector('embedding', { dimensions: 768 }).notNull(),
