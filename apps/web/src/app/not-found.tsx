@@ -4,7 +4,7 @@ export default function NotFound() {
   return (
     <section>
       <h1>Page not found</h1>
-      <p><Link href="/cards">See all credit cards</Link></p>
+      <p><Link href="/">Go to the home page</Link></p>
     </section>
   );
 }

@@ -21,7 +21,7 @@ test.each([
   ['annualFee', 0, 'No fee'], ['annualFee', 19500, 'RM 195'], ['annualFee', 16960, 'RM 169.60'],
   ['annualFee', null, 'Check with provider'], ['cashback', 0, 'None'], ['cashback', 20, 'Up to 0.2%'],
   ['cashback', null, 'Check with provider'], ['travelPerks', false, 'No'], ['travelPerks', true, 'Yes'],
-  ['minIncome', 3600000, 'RM 36,000'], ['interest', 1799, 'Up to 17.99%'],
+  ['minIncome', 3600000, 'RM 36,000'], ['minIncome', 15000000, 'RM 150,000'], ['interest', 1799, 'Up to 17.99%'],
 ])('%s %s is shown as %s', (key, value, text) => expect(shown(key, { [key]: value })).toBe(text));
 
 test('a detail nobody filled in is unknown, not zero', () => {
@@ -100,6 +100,7 @@ test.each([
 
 test('visitors may type amounts in several ways', () => {
   expect(['36000', '36,000', 'RM 36000', ' rm36,000.50 '].map(readAmount)).toEqual([3600000, 3600000, 3600000, 3600050]);
+  expect(['rm36,000', '0'].map(readAmount)).toEqual([3600000, 0]);
   for (const text of ['', 'abc', '-5', '1e9', 'RM']) expect(readAmount(text)).toBeUndefined();
 });
 

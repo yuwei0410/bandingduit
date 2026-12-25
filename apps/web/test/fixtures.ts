@@ -1,8 +1,24 @@
-import { seedBanks, seedCards } from '../../api/src/db/seed-data';
-import type { Card } from '../src/lib/types';
+import { seedProducts } from '../../api/src/db/seed-products';
+import type { Product } from '../src/lib/types';
 
-/** The demo catalogue, in the shape the API returns it. */
-export const cards: Card[] = seedCards.map(({ bank, ...card }) => ({
-  ...card,
-  bank: seedBanks.find((b) => b.slug === bank)!,
-}));
+/** The real credit cards, in the shape the API returns them. Tests must not depend on their figures. */
+export const products: Product[] = seedProducts.filter(({ category }) => category === 'cards');
+
+/** An invented product, for tests that depend on a figure. Whatever is not given is not known. */
+export function madeUp(slug: string, details: Product['details'] = {}): Product {
+  return {
+    category: 'cards',
+    slug,
+    provider: 'Demo Bank',
+    name: slug,
+    summary: 'Invented for a test.',
+    benefits: ['First benefit', 'Second benefit'],
+    details: {
+      annualFee: null, cashback: null, cashbackOn: null, travelPerks: null, minIncome: null,
+      interest: null, ...details,
+    },
+    sourceName: 'Made up',
+    sourceUrl: 'https://example.com',
+    asOf: '2026-12-25',
+  };
+}

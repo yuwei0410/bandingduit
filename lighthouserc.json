@@ -4,7 +4,8 @@
       "url": [
         "http://localhost:3000/",
         "http://localhost:3000/cards",
-        "http://localhost:3000/cards/pelangi-everyday",
+        "http://localhost:3000/cards/maybank-2-gold",
+        "http://localhost:3000/compare/cards",
         "http://localhost:3000/guides",
         "http://localhost:3000/ask",
         "http://localhost:3000/request-callback",

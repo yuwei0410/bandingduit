@@ -7,7 +7,7 @@ import { ESLint } from 'eslint';
 // Each path must be a real file, because the type-aware rules only read files of the project.
 const eslint = new ESLint({ cwd: import.meta.dirname });
 const RULES = ['no-restricted-imports', 'no-restricted-syntax'];
-const PUBLIC_PAGE = 'apps/web/src/app/cards/page.tsx';
+const PUBLIC_PAGE = 'apps/web/src/app/[category]/page.tsx';
 const ADMIN_PAGE = 'apps/web/src/app/admin/page.tsx';
 const AUTH_ROUTE = 'apps/web/src/app/api/auth/callback/route.ts';
 const API_FILE = 'apps/api/src/server.ts';

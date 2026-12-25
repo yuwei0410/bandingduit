@@ -1,52 +1,51 @@
 'use client';
 
+import { categoryBySlug } from '@bandingduit/catalogue';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { parseCompare } from '@/lib/compare';
-import { formatRm } from '@/lib/filter';
-import type { Card } from '@/lib/types';
+import { compareRows, MAX_COMPARE, parseCompare } from '@/lib/compare';
+import type { Product } from '@/lib/types';
+import { SourceLine } from './SourceLine';
 
-const ROWS: [string, (card: Card) => string][] = [
-  ['Bank', (c) => c.bank.name],
-  ['Annual fee', (c) => (c.annualFeeRm === 0 ? 'No fee' : formatRm(c.annualFeeRm))],
-  ['Cashback', (c) => (c.cashbackPercent === 0 ? 'None' : `Up to ${c.cashbackPercent}%`)],
-  ['Travel perks', (c) => (c.hasTravelPerks ? 'Yes' : 'No')],
-  ['Minimum yearly income', (c) => formatRm(c.minAnnualIncomeRm)],
-  ['Interest a year', (c) => `${c.interestRatePercent}%`],
-  ['Benefits', (c) => c.perks.join(', ')],
-];
-
-export function CompareTable({ cards }: { cards: Card[] }) {
-  const chosen = parseCompare(useSearchParams().get('cards'), cards);
+export function CompareTable({ category: slug, products }: { category: string; products: Product[] }) {
+  const category = categoryBySlug(slug)!;
+  const chosen = parseCompare(useSearchParams().get('pick'), products);
 
   if (chosen.length === 0) {
     return (
       <p>
-        No cards selected. <Link href="/cards">Choose up to 3 cards to compare.</Link>
+        No {category.many} selected.{' '}
+        <Link href={`/${slug}`}>Choose up to {MAX_COMPARE} {category.many} to compare.</Link>
       </p>
     );
   }
 
   return (
     <div className="table-scroll">
-      <table>
+      <table className="comparison">
         <thead>
           <tr>
             <td />
-            {chosen.map((card) => (
-              <th key={card.slug} scope="col">
-                <Link href={`/cards/${card.slug}`}>{card.name}</Link>
+            {chosen.map((product) => (
+              <th key={product.slug} scope="col">
+                <Link href={`/${slug}/${product.slug}`}>{product.name}</Link>
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {ROWS.map(([label, value]) => (
+          {compareRows(category, chosen).map(({ label, cells }) => (
             <tr key={label}>
               <th scope="row">{label}</th>
-              {chosen.map((card) => <td key={card.slug}>{value(card)}</td>)}
+              {cells.map((cell, index) => <td key={chosen[index].slug}>{cell}</td>)}
             </tr>
           ))}
+          <tr>
+            <th scope="row">Source</th>
+            {chosen.map((product) => (
+              <td key={product.slug}><SourceLine product={product} /></td>
+            ))}
+          </tr>
         </tbody>
       </table>
     </div>

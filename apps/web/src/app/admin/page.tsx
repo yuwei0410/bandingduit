@@ -41,6 +41,8 @@ function SignIn({ problem }: { problem?: string }) {
       {message && <p className="message bad" role="alert">{message}</p>}
       <p>The owner signs in with GitHub to edit cards and guides. Everyone else can look around.</p>
       <div className="row">
+        {/* A plain link, as this is not a page. The rule takes it for one of [category]/[slug]. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         {ready.github && <a className="button" href="/api/auth/login">Sign in with GitHub</a>}
         {ready.demo && (
           <form action="/api/auth/demo" method="post">

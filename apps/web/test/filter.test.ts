@@ -1,30 +1,27 @@
+import { categoryBySlug, filterProducts } from '@bandingduit/catalogue';
 import { expect, test } from 'vitest';
-import { filterCards, formatRm, parseIncome } from '../src/lib/filter';
-import { cards } from './fixtures';
+import { madeUp } from './fixtures';
+
+const category = categoryBySlug('cards')!;
+// Fee and income in sen, cashback in basis points. The last one has no known figure at all.
+const card = (slug: string, annualFee: number, cashback: number, travelPerks: boolean, minIncome: number) =>
+  madeUp(slug, { annualFee, cashback, travelPerks, minIncome });
+const products = [
+  card('plain', 0, 0, false, 24_000_00),
+  card('saver', 0, 50, false, 36_000_00),
+  card('dining', 80_00, 400, false, 36_000_00),
+  card('traveller', 350_00, 0, true, 60_000_00),
+  card('premium', 500_00, 100, true, 100_000_00),
+  madeUp('unknown'),
+];
 
 test.each([
-  [{ maxAnnualFeeRm: 0 }, 4],
-  [{ cashbackOnly: true }, 9],
-  [{ travelOnly: true }, 4],
-  [{ annualIncomeRm: 36000 }, 8],
-  [{ maxAnnualFeeRm: 0, cashbackOnly: true }, 3],
-  [{}, 12],
-])('filter %o', (filter, count) => {
-  expect(filterCards(cards, filter)).toHaveLength(count);
-});
-
-test.each([
-  ['36,000', 36000],
-  ['RM 36000', 36000],
-  ['rm36,000', 36000],
-  ['0', 0],
-  ['', undefined],
-  ['-5', undefined],
-  ['abc', undefined],
-])('amount typed as "%s"', (typed, value) => {
-  expect(parseIncome(typed)).toBe(value);
-});
-
-test('ringgit amounts are grouped', () => {
-  expect(formatRm(150000)).toBe('RM 150,000');
+  [{ maxFee: '0' }, ['plain', 'saver', 'unknown']],
+  [{ cashbackOnly: true }, ['saver', 'dining', 'premium', 'unknown']],
+  [{ travelOnly: true }, ['traveller', 'premium', 'unknown']],
+  [{ income: '36,000' }, ['plain', 'saver', 'dining', 'unknown']],
+  [{ maxFee: 'RM 0', cashbackOnly: true }, ['saver', 'unknown']],
+  [{}, ['plain', 'saver', 'dining', 'traveller', 'premium', 'unknown']],
+])('filter %o', (chosen, slugs) => {
+  expect(filterProducts(category, products, chosen).map(({ slug }) => slug)).toEqual(slugs);
 });

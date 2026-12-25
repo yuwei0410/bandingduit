@@ -1,58 +1,66 @@
+import type { Category, Chosen } from '@bandingduit/catalogue';
 import { parseCompare } from './compare';
-import type { Card } from './types';
+import type { Product } from './types';
 
-export const NO_FILTERS = { maxFee: '', income: '', cashbackOnly: false, travelOnly: false };
-export const NO_CHOICES = { ...NO_FILTERS, picked: [] as string[] };
-export type Choices = typeof NO_CHOICES;
-type Unchecked = { [Key in keyof Choices]?: unknown } | null;
+/** What a visitor has filled in under the filters, and ticked to compare. */
+export interface Choices {
+  chosen: Chosen;
+  picked: string[];
+}
 
-/** Reads saved choices. Anything damaged, or a card that is no longer listed, is ignored. */
-export function readChoices(saved: string, cards: Card[]): Choices {
+export const NO_CHOICES: Choices = { chosen: {}, picked: [] };
+
+type Unchecked = { chosen?: Record<string, unknown> | null; picked?: unknown } | null;
+
+/** Reads saved choices. Anything damaged, or a product that is no longer listed, is ignored. */
+export function readChoices(saved: string, category: Category, products: Product[]): Choices {
   let data: Unchecked = null;
   try {
     data = JSON.parse(saved) as Unchecked;
   } catch {
     // Nothing saved yet, or damaged.
   }
-  const text = (value: unknown) => (typeof value === 'string' ? value : '');
+  const chosen: Chosen = {};
+  for (const { key, kind } of category.filters) {
+    const value = data?.chosen?.[key];
+    const fits = kind === 'atMostTyped' ? typeof value === 'string' : value === true;
+    if (fits) chosen[key] = value as string | boolean;
+  }
   const picked = Array.isArray(data?.picked) ? data.picked.join(',') : '';
-  return {
-    maxFee: text(data?.maxFee),
-    income: text(data?.income),
-    cashbackOnly: data?.cashbackOnly === true,
-    travelOnly: data?.travelOnly === true,
-    picked: parseCompare(picked, cards).map((card) => card.slug),
-  };
+  return { chosen, picked: parseCompare(picked, products).map(({ slug }) => slug) };
 }
 
 /**
- * Remembers choices in this browser tab only, so going back keeps them.
+ * Remembers choices in this browser tab only, one set for each category, so going back keeps them.
  * They stay out of the web address because they can include the visitor's income.
  */
-const KEY = 'card-choices';
 const listeners = new Set<() => void>();
-let current: string | undefined;
+const current = new Map<string, string>();
+const key = (category: string) => `choices:${category}`;
 
 export function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
 
-export function savedChoices(): string {
-  if (current === undefined) {
+export function savedChoices(category: string): string {
+  let saved = current.get(category);
+  if (saved === undefined) {
     try {
-      current = sessionStorage.getItem(KEY) ?? '';
+      saved = sessionStorage.getItem(key(category)) ?? '';
     } catch {
-      current = ''; // The browser blocks storage: remember until the page is reloaded.
+      saved = ''; // The browser blocks storage: remember until the page is reloaded.
     }
+    current.set(category, saved);
   }
-  return current;
+  return saved;
 }
 
-export function saveChoices(choices: Choices) {
-  current = JSON.stringify(choices);
+export function saveChoices(category: string, choices: Choices) {
+  const saved = JSON.stringify(choices);
+  current.set(category, saved);
   try {
-    sessionStorage.setItem(KEY, current);
+    sessionStorage.setItem(key(category), saved);
   } catch {
     // Same as above.
   }
