@@ -92,6 +92,27 @@ test('a request is sent as typed and leads to the thanks page', async () => {
   expect(api.mock.calls[0][1]).toMatchObject({ cache: 'no-store' });
 });
 
+const { productSlug, ...WITHOUT_PRODUCT } = TYPED;
+
+test('a form of the old website, still open in a tab, sends its card and no product', async () => {
+  answer(() => result(true));
+  await send({ ...WITHOUT_PRODUCT, cardSlug: 'awan-lite' });
+  expect(sent('mutation')[0].variables)
+    .toStrictEqual({ input: { ...WITHOUT_PRODUCT, attempt: 2, cardSlug: 'awan-lite' } });
+});
+
+test('the new form never sends a card', async () => {
+  answer(() => result(true));
+  for (const values of [TYPED, { ...TYPED, productSlug: '' }, { ...TYPED, cardSlug: 'awan-lite' }]) {
+    await send(values);
+  }
+  await send(WITHOUT_PRODUCT); // neither field
+  expect(sent('mutation')).toHaveLength(4);
+  for (const { variables } of sent('mutation')) expect(variables.input).not.toHaveProperty('cardSlug');
+  expect(sent('mutation').map(({ variables }) => variables.input.productSlug))
+    .toEqual([productSlug, '', productSlug, '']);
+});
+
 test('problems come back beside the typed values', async () => {
   answer(() => result(false, [{ field: 'phone', message: 'Enter a number.' }]));
   expect((await send()).value)

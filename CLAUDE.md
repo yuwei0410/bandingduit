@@ -17,7 +17,7 @@ The owner relies on tests rather than reading code. Explain changes, choices and
 - Free services only. If something asks for payment or a card, stop and ask.
 - Products are real. Never publish a figure without a source and a date (`seed-products.ts`, `docs/figures/`).
 - Never guess a figure: leave it empty, and the site says `Check with provider`.
-- The old made-up cards stay hidden: never show one to visitors again.
+- The old made-up cards stay hidden: never make one visible again. Only the admin, including its demo, lists them.
 - Names are plain text: no logos, no links that earn money, nothing that suggests we work with or recommend a company.
 - The demo notice in `DemoNotice.tsx` stays on every page, word for word.
 - Lighthouse performance and accessibility stay at 90 or more.

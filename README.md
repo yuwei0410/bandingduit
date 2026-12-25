@@ -10,8 +10,8 @@ A portfolio project: a Malaysian website that compares financial products, start
 ## What it does
 
 - Lists real Malaysian credit cards, with filters for annual fee, income, cashback and travel perks.
-  Every figure shows its source and date ([where each came from](docs/figures)). What could not be
-  confirmed says `Check with provider`.
+  Each product shows one main source and the date ([docs/figures](docs/figures) lists where each
+  figure came from). What could not be confirmed says `Check with provider`.
 - Compares up to 3 cards side by side.
 - Offers 5 short guides about using credit cards.
 - Has an admin area where the owner, signed in with GitHub, adds, edits and hides products and guides.

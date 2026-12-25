@@ -116,7 +116,7 @@ test('the demo sees 3 masked samples and nothing of a visitor', async () => {
   await add();
   const samples = await list(await demoSession());
   expect(samples.map(({ name }) => name)).toEqual(['Aisyah Demo', 'Wei Ming Demo', 'Kavitha Demo']);
-  // Real products: the made-up ones stay hidden from everyone who only looks.
+  // The samples name real products.
   expect(samples.map(({ cardName }) => cardName))
     .toEqual(['Maybank 2 Gold', 'PB Quantum Visa', 'CIMB Travel Platinum']);
   for (const sample of samples) {

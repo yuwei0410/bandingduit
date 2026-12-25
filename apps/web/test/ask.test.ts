@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { askQuestion } from '../src/app/ask/actions';
 import AskPage from '../src/app/ask/page';
-import { Reply } from '../src/components/AskForm';
+import { AskForm, Reply } from '../src/components/AskForm';
 import { NO_STATE } from '../src/lib/form-state';
 import { freeAiAllowed } from '../src/lib/region';
 
@@ -55,6 +55,7 @@ const sent = () => api.mock.calls
 async function ask(question = QUESTION) {
   const form = new FormData();
   form.set('question', question);
+  form.set('products', 'yes');
   let done = false;
   const settled = askQuestion(NO_STATE, form).finally(() => (done = true));
   // Signing takes real time and waiting for the API takes pretended time, so let both pass.
@@ -65,7 +66,7 @@ async function ask(question = QUESTION) {
   return settled;
 }
 const says = (message: string, problems: Record<string, string> = {}) =>
-  ({ values: { question: QUESTION }, problems, message });
+  ({ values: { question: QUESTION, products: 'yes' }, problems, message });
 
 test('an answer links to its sources', async () => {
   answer(result('ANSWERED', {
@@ -114,6 +115,23 @@ test('a source without a page here is left out, and alone it cannot back an answ
   expect((await ask()).reply!.sources).toEqual([{ href: '/cards', title: 'All' }]);
   answer(result('ANSWERED', { answer: 'Yes.', sources: NOWHERE }));
   expect((await ask()).reply).toEqual({ question: QUESTION, answer: null, sources: [] });
+});
+
+test('a page of the old website, still open in a tab, is asked to reload and nothing is sent', async () => {
+  answer(result('ANSWERED'));
+  const form = new FormData();
+  form.set('question', QUESTION);
+  expect(await askQuestion(NO_STATE, form)).toEqual({
+    values: { question: QUESTION },
+    problems: {},
+    message: 'This page is out of date. Please reload it, then ask again.',
+  });
+  expect(api).not.toHaveBeenCalled();
+});
+
+test('the form says that it is the current one', () => {
+  expect(renderToStaticMarkup(createElement(AskForm)))
+    .toContain('<input type="hidden" name="products" value="yes"/>');
 });
 
 test('the reply names what was searched when nothing was found', () => {
