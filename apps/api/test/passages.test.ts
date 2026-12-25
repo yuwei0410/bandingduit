@@ -1,17 +1,20 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { inspect } from 'node:util';
+import { categoryBySlug } from '@bandingduit/catalogue';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { AiError, createAiClient, readAiConfig } from '../src/ask/client';
-import { cardTable, listDocuments } from '../src/ask/documents';
+import { cardTable, listDocuments, productTable } from '../src/ask/documents';
 import { nearestPassages, refreshPassages } from '../src/ask/passages';
 import type { Db } from '../src/db/client';
-import { cards, guides, passages } from '../src/db/schema';
+import { cards, guides, passages, products } from '../src/db/schema';
 import { seed } from '../src/db/seed';
+import { listProducts } from '../src/products/repo';
 import { listCards } from '../src/repo';
 import { FakeAi, vectorOf } from './ai';
 import { resetTestDb } from './helpers';
+import { madeUpProducts, seedMadeUp } from './made-up';
 
 const secret = 'ai-secret-that-is-long-enough-12345';
 let db: Db;
@@ -137,6 +140,59 @@ test('the card table lists every visible card', async () => {
   const incomes = lines.map((line) => Number(/income RM (\d+,\d+)/.exec(line)?.[1].replace(',', '')));
   expect(incomes).toEqual([24_000, 24_000, 30_000, 30_000, 36_000, 36_000, 36_000, 48_000, 60_000, 100_000, 150_000]);
   expect(lines.filter((line) => /lounge visits/.test(line))).toHaveLength(4);
+});
+
+const productText = async (slug: string) => {
+  await db.delete(products);
+  await seedMadeUp(db);
+  return (await listDocuments(db, true)).find((doc) => doc.kind === 'product' && doc.slug === slug)!;
+};
+
+test('a product as text holds every fact, its date and its source name', async () => {
+  const fuel = await productText('rimba-fuel');
+  expect(fuel).toMatchObject({ category: 'cards', title: 'Rimba Fuel' });
+  for (const fact of ['Rimba Demo Bank', 'Credit cards', 'Annual fee: RM 150', 'Cashback: Up to 8%', 'Travel perks: No',
+    'Minimum yearly income: RM 36,000', 'Interest a year: Up to 18%', 'Roadside assistance',
+    '1 December 2026', 'A made-up page']) {
+    expect(fuel.text).toContain(fact);
+  }
+});
+
+test('an unknown figure is written as "not known", never as 0', async () => {
+  const { text } = await productText('ombak-mystery');
+  const table = productTable(categoryBySlug('cards')!, await listProducts(db, 'cards'));
+  for (const written of [text, table.split('\n').find((line) => line.startsWith('Ombak Mystery'))!]) {
+    expect(written).toContain('Annual fee: not known');
+    expect(written).toContain('Travel perks: not known');
+    expect(written).toContain('Minimum yearly income: not known');
+    expect(written).toContain('What earns the highest cashback: Petrol');
+    expect(written).not.toMatch(/No fee|RM 0|\b0%/);
+  }
+  // Without cashback nothing earns it, which is not the same as not knowing.
+  expect((await productText('ombak-starter')).text).toContain('What earns the highest cashback: Does not apply');
+});
+
+test('the table lists every visible product, by income, unknown income last', async () => {
+  await productText('rimba-fuel');
+  await db.update(products).set({ visible: false }).where(eq(products.slug, 'awan-lite'));
+  const lines = productTable(categoryBySlug('cards')!, await listProducts(db, 'cards')).split('\n');
+  expect(lines).toHaveLength(madeUpProducts.length - 1);
+  expect(lines.join()).not.toContain('Awan Lite');
+  const incomes = lines.map((line) => Number(/income: RM (\d+,\d+)/.exec(line)?.[1].replace(',', '')));
+  expect(incomes.at(-1)).toBeNaN();
+  expect(incomes.slice(0, -1)).toEqual(incomes.slice(0, -1).toSorted((a, b) => a - b));
+  const fuel = lines.find((line) => line.startsWith('Rimba Fuel'));
+  for (const fact of ['Rimba Demo Bank', 'RM 150', '8%', 'Roadside assistance', '1 December 2026']) {
+    expect(fuel).toContain(fact);
+  }
+});
+
+test('the first run for products indexes products and guides, not the old cards', async () => {
+  await refreshPassages(db, ai, signal, true);
+  const documents = await indexedDocuments();
+  expect(documents.filter((name) => name.startsWith('product:'))).toHaveLength((await listProducts(db)).length);
+  expect(documents.filter((name) => name.startsWith('guide:'))).toHaveLength(5);
+  expect(documents.filter((name) => name.startsWith('card:'))).toEqual([]);
 });
 
 /** A small server in place of the AI service. */

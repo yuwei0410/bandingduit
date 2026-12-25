@@ -4,7 +4,9 @@ WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
+COPY packages/catalogue/package.json packages/catalogue/
 RUN npm ci --workspace @bandingduit/api --omit=dev
+COPY packages/catalogue packages/catalogue
 COPY apps/api apps/api
 ENV NODE_ENV=production
 USER node

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Db } from '../src/db/client';
-import { callbackRequests, cards, contactReveals } from '../src/db/schema';
+import { callbackRequests, cards, contactReveals, products } from '../src/db/schema';
 import { seed } from '../src/db/seed';
 import { createApp } from '../src/server';
 import { listen, resetTestDb, type TestApi } from './helpers';
@@ -67,6 +67,35 @@ test('the owner sees requests masked, newest first', async () => {
   ]);
   expect(Date.now() - Date.parse(requests[0].createdAt)).toBeGreaterThan(DAY - 1);
   expect(JSON.stringify(answer)).not.toMatch(/0123456789|012-345|visitor@/);
+});
+
+test('requests about a product and about a card are both listed and revealed', async () => {
+  const card = await add('Card only', 1); // as the old API saves them during the switch
+  const [{ id: productId }] = await db.select().from(products).where(sql`slug = 'hlb-wise'`);
+  const product = await add('Product', 0);
+  await db.update(callbackRequests).set({ productId, cardId: null }).where(sql`id = ${product}`);
+  // Hiding a product must not lose the requests about it.
+  await db.update(products).set({ visible: false });
+  const { data } = await api.ask('{ callbackRequests { id productName cardName } }', await ownerSession());
+  expect(data.callbackRequests).toEqual([
+    { id: product, productName: 'HLB WISE', cardName: 'HLB WISE' },
+    { id: card, productName: 'Awan Lite', cardName: 'Awan Lite' },
+  ]);
+  for (const id of [product, card]) {
+    expect((await reveal(id)).data.revealContact).toMatchObject({ email: 'visitor@example.com' });
+  }
+  const samples = await api.ask('{ callbackRequests { productName cardName } }', await demoSession());
+  expect(samples.data.callbackRequests[0]).toEqual({ productName: 'Awan Lite', cardName: 'Awan Lite' });
+});
+
+test('the name is that of the card when the request has one', async () => {
+  // The old website still renames cards, and the old API changes only the card of a request.
+  const id = await add();
+  const [{ id: productId }] = await db.select().from(products).where(sql`slug = 'hlb-wise'`);
+  await db.update(callbackRequests).set({ productId }).where(sql`id = ${id}`);
+  await db.update(cards).set({ name: 'Awan Renamed' }).where(sql`slug = 'awan-lite'`);
+  const { data } = await api.ask('{ callbackRequests { productName } }', await ownerSession());
+  expect(data.callbackRequests).toEqual([{ productName: 'Awan Renamed' }]);
 });
 
 test('the list stops at the newest 100', async () => {

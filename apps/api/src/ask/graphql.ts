@@ -7,7 +7,7 @@ import type { AiClient } from './client';
 export const askTypeDefs = /* GraphQL */ `
   enum AskStatus {
     ANSWERED
-    "The site's cards and guides do not hold the answer."
+    "The site does not hold the answer."
     UNKNOWN
     "See problems: the question was not accepted, or a limit was reached."
     REFUSED
@@ -17,14 +17,18 @@ export const askTypeDefs = /* GraphQL */ `
   }
 
   enum AskSourceKind {
-    CARD
+    PRODUCT
+    PRODUCT_LIST
     GUIDE
+    CARD
     CARD_LIST
   }
 
   type AskSource {
     kind: AskSourceKind!
-    "Null for the list of all cards."
+    "Only for products and lists of products."
+    category: String
+    "Null for a list."
     slug: String
     title: String!
   }
@@ -37,8 +41,11 @@ export const askTypeDefs = /* GraphQL */ `
   }
 
   extend type Mutation {
-    "Answers from the site's cards and guides only. It counts against a limit, so send it once."
-    ask(question: String!): AskResult!
+    """
+    Answers from this site only. It counts against a limit, so send it once.
+    Without products it uses the made-up cards, for the first version of the website.
+    """
+    ask(question: String!, products: Boolean = false): AskResult!
   }
 `;
 
@@ -46,9 +53,9 @@ export const askResolvers = (db: Db, ai?: AiClient) => {
   const ask = createAsk(db, ai);
   return {
     Mutation: {
-      ask: (_: unknown, { question }: { question: string }, { visitor }: Context) => {
+      ask: (_: unknown, { question, products }: { question: string; products?: boolean | null }, { visitor }: Context) => {
         requireVisitor(visitor);
-        return ask(visitor, question);
+        return ask(visitor, question, products ?? false);
       },
     },
   };

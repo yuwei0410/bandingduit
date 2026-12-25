@@ -30,7 +30,8 @@ export const text = (max: number, clean = oneLine) =>
     z.string().min(1, 'Please fill this in.').max(max, `Please use ${max} characters or fewer.`),
   );
 
-const heading = (max: number) =>
+/** Text that a web address can be made from. */
+export const heading = (max: number) =>
   text(max).refine((value) => slugify(value) !== '', 'Use at least one letter (a-z) or number.');
 
 const ringgit = (max: number) => {
@@ -44,6 +45,14 @@ const percent = () => {
     .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6, message);
 };
 
+export const benefits = z.array(z.string())
+  .transform((lines) => lines.map(oneLine).filter(Boolean))
+  .pipe(
+    z.array(z.string().max(80, 'Please keep each benefit to 80 characters or fewer.'))
+      .min(1, 'Add at least one benefit.')
+      .max(6, 'Please list 6 benefits or fewer.'),
+  );
+
 export const cardInput = z.object({
   name: heading(60),
   bankSlug: z.string(),
@@ -53,13 +62,7 @@ export const cardInput = z.object({
   minAnnualIncomeRm: ringgit(10_000_000),
   interestRatePercent: percent(),
   summary: text(200),
-  perks: z.array(z.string())
-    .transform((lines) => lines.map(oneLine).filter(Boolean))
-    .pipe(
-      z.array(z.string().max(80, 'Please keep each benefit to 80 characters or fewer.'))
-        .min(1, 'Add at least one benefit.')
-        .max(6, 'Please list 6 benefits or fewer.'),
-    ),
+  perks: benefits,
   visible: z.boolean(),
 });
 

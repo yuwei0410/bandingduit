@@ -8,6 +8,7 @@ import type { Announcer } from './callback/announce';
 import { callbackResolvers, callbackTypeDefs } from './callback/graphql';
 import type { Db } from './db/client';
 import { limitSelections } from './limits';
+import { productResolvers, productTypeDefs } from './products/graphql';
 import { findCard, findGuide, listCards, listGuides } from './repo';
 
 export interface Context { viewer: Viewer; visitor: string | null }
@@ -75,8 +76,8 @@ export const createApi = (db: Db, admin?: AdminConfig, announcer?: Announcer, ai
       };
     },
     schema: createSchema<Context>({
-      typeDefs: [typeDefs, adminTypeDefs, callbackTypeDefs, askTypeDefs],
-      resolvers: [adminResolvers(db), callbackResolvers(db, announcer), askResolvers(db, ai), {
+      typeDefs: [typeDefs, productTypeDefs, adminTypeDefs, callbackTypeDefs, askTypeDefs],
+      resolvers: [productResolvers(db), adminResolvers(db), callbackResolvers(db, announcer), askResolvers(db, ai), {
         Query: {
           cards: () => listCards(db),
           card: (_: unknown, { slug }: { slug: string }) => findCard(db, slug),

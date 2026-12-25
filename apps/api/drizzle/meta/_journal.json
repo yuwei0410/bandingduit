@@ -29,6 +29,13 @@
       "when": 1798105560966,
       "tag": "0003_powerful_miek",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798167762271,
+      "tag": "0004_chief_medusa",
+      "breakpoints": true
     }
   ]
 }

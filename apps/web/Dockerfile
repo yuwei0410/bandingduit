@@ -4,7 +4,9 @@ WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
+COPY packages/catalogue/package.json packages/catalogue/
 RUN npm ci --workspace @bandingduit/web
+COPY packages/catalogue packages/catalogue
 COPY apps/web apps/web
 RUN chown -R node:node /app
 ENV NEXT_TELEMETRY_DISABLED=1

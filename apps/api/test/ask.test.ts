@@ -7,11 +7,12 @@ import { createAsk } from '../src/ask/ask';
 import { AiError, createAiClient } from '../src/ask/client';
 import { deleteOldUses } from '../src/ask/uses';
 import type { Db } from '../src/db/client';
-import { askUses, cards, passages } from '../src/db/schema';
+import { askUses, cards, passages, products } from '../src/db/schema';
 import { seed } from '../src/db/seed';
 import { createApp } from '../src/server';
 import { FakeAi } from './ai';
 import { listen, resetTestDb, type TestApi } from './helpers';
+import { madeUpProducts, seedMadeUp } from './made-up';
 import { admin, demoSession, ownerSession, visitorPass } from './session';
 
 const QUESTION = 'Which card has my private words?';
@@ -101,6 +102,66 @@ test('a card edited or hidden a moment ago counts at once', async () => {
   expect(JSON.stringify(given)).not.toContain('Awan Lite');
   expect(given[0].text).toContain('Rimba Fuel: Rimba Demo Bank, annual fee RM 987');
   expect(given.find(({ title }) => title === 'Rimba Fuel')?.text).toContain('RM 987');
+});
+
+/** Asks as the new website does, about made-up products. */
+async function startNew() {
+  await db.delete(products);
+  await seedMadeUp(db);
+  const api = await listen(createApp(db, admin, undefined, ai));
+  apis.push(api);
+  return async (question = QUESTION) => {
+    const { data, errors } = await api.ask(`mutation ($question: String!) { r: ask(question: $question, products: true) {
+      status answer sources { kind category slug title } } }`, await visitorPass(), { question });
+    expect(errors).toBeUndefined();
+    return data.r as { status: string; answer: string | null; sources: object[] };
+  };
+}
+
+test('sources name the product and its category', async () => {
+  const ask = await startNew();
+  ai.reply = async () => ({ answer: 'Yes.', sources: [0, 1, 99] });
+  expect(await ask('Rimba Fuel petrol roadside assistance')).toEqual({
+    status: 'ANSWERED', answer: 'Yes.', sources: [
+      { kind: 'PRODUCT_LIST', category: 'cards', slug: null, title: 'All credit cards' },
+      { kind: 'PRODUCT', category: 'cards', slug: 'rimba-fuel', title: 'Rimba Fuel' },
+    ],
+  });
+  ai.reply = async ({ passages: given }) => ({ answer: 'Yes.', sources: given.map((_, position) => position) });
+  const { sources } = await ask('How is interest worked out when I pay only part of the bill?');
+  expect(sources).toContainEqual({
+    kind: 'GUIDE', category: null, slug: 'how-credit-card-interest-works', title: 'How credit card interest works',
+  });
+  expect(ai.asked[0].passages[0].text.split('\n')).toHaveLength(madeUpProducts.length);
+});
+
+test('both websites can ask in turn without indexing anything twice', async () => {
+  const askNew = await startNew();
+  const askOld = await start();
+  await db.delete(cards).where(eq(cards.slug, 'awan-lite')); // so that each knows a card the other does not
+  await askOld('Ombak Mystery and Awan Lite');
+  await askNew('Ombak Mystery and Awan Lite');
+  const calls = ai.indexed.length;
+  await askOld('Ombak Mystery and Awan Lite');
+  await askNew('Ombak Mystery and Awan Lite');
+  expect(ai.indexed).toHaveLength(calls);
+  expect(ai.indexed.flat().filter(({ kind }) => kind === 'guide')).toHaveLength(5);
+  const [, , old, fresh] = ai.asked.map(({ passages: given }) => JSON.stringify(given));
+  expect(old).not.toMatch(/Ombak Mystery|Awan Lite/);
+  expect(fresh).toContain('Ombak Mystery');
+  expect(fresh).toContain('Awan Lite');
+});
+
+test('a product hidden or edited a moment ago counts at once', async () => {
+  const ask = await startNew();
+  await ask('Awan Lite and Rimba Fuel');
+  expect(JSON.stringify(ai.asked[0])).toContain('Awan Lite');
+  await db.update(products).set({ visible: false }).where(eq(products.slug, 'awan-lite'));
+  await db.update(products).set({ summary: 'Now with free umbrellas.' }).where(eq(products.slug, 'rimba-fuel'));
+  await ask('Awan Lite and Rimba Fuel');
+  const given = ai.asked[1].passages;
+  expect(JSON.stringify(given)).not.toContain('Awan Lite');
+  expect(given.find(({ title }) => title === 'Rimba Fuel')?.text).toContain('free umbrellas');
 });
 
 test('a passage left by an overlapping question about a hidden card is not used', async () => {

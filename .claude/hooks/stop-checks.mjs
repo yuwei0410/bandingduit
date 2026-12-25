@@ -10,8 +10,10 @@ const cacheFile = path.join(root, 'node_modules/.cache/claude-stop-checks');
 
 const checks = [
   'npm run lint',
+  'npm run typecheck -w @bandingduit/catalogue',
   'npm run typecheck -w @bandingduit/api',
   'npm run typecheck -w @bandingduit/web',
+  'npm test -w @bandingduit/catalogue',
   'npm test -w @bandingduit/web',
 ];
 // The AI service is written in Python. Where its tool is not installed, GitHub Actions checks it.

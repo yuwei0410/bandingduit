@@ -34,7 +34,7 @@ export default defineConfig([
     settings: { next: { rootDir: 'apps/web' } },
   },
   {
-    files: ['apps/*/{src,test,evals}/**/*.{ts,tsx}'],
+    files: ['apps/*/{src,test,evals}/**/*.{ts,tsx}', 'packages/*/{src,test}/**/*.ts'],
     extends: [tseslint.configs.recommendedTypeChecked],
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
@@ -62,11 +62,23 @@ export default defineConfig([
     rules: { 'no-restricted-imports': ['error', { patterns: [DATABASE_LIBRARY, GEMINI_LIBRARY] }] },
   },
   {
+    // Both the website and the API use the catalogue, so it may depend on neither.
+    files: ['packages/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [DATABASE_LIBRARY, GEMINI_LIBRARY, {
+          group: ['**/apps/**', '@bandingduit/*', 'next', 'next/**', 'react', 'react-dom', 'react/**'],
+          message: 'The catalogue is plain code that the website and the API share.',
+        }],
+      }],
+    },
+  },
+  {
     files: ['apps/api/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: [GEMINI_LIBRARY] }] },
   },
   {
-    files: ['apps/*/**/*.{ts,tsx}', 'e2e/**/*.ts'],
+    files: ['{apps,packages}/*/**/*.{ts,tsx}', 'e2e/**/*.ts'],
     rules: { 'no-restricted-syntax': ['error', ...GEMINI_ADDRESS] },
   },
   {

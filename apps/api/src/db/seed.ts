@@ -1,8 +1,9 @@
 import type { Db } from './client';
-import { banks, cards, guides } from './schema';
+import { banks, cards, guides, products } from './schema';
 import { seedBanks, seedCards, seedGuides } from './seed-data';
+import { seedProducts } from './seed-products';
 
-/** Adds missing demo content. Existing rows are never changed, so later edits survive. */
+/** Adds missing content. Existing rows are never changed, so later edits survive. */
 export async function seed(db: Db): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.insert(banks).values(seedBanks).onConflictDoNothing({ target: banks.slug });
@@ -18,6 +19,7 @@ export async function seed(db: Db): Promise<void> {
         })),
       )
       .onConflictDoNothing({ target: cards.slug });
+    await tx.insert(products).values(seedProducts).onConflictDoNothing({ target: products.slug });
     await tx.insert(guides).values(seedGuides).onConflictDoNothing({ target: guides.slug });
   });
 }

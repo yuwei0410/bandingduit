@@ -11,6 +11,7 @@ const PUBLIC_PAGE = 'apps/web/src/app/cards/page.tsx';
 const ADMIN_PAGE = 'apps/web/src/app/admin/page.tsx';
 const AUTH_ROUTE = 'apps/web/src/app/api/auth/callback/route.ts';
 const API_FILE = 'apps/api/src/server.ts';
+const CATALOGUE_FILE = 'packages/catalogue/src/index.ts';
 const GEMINI = 'https://generativelanguage.googleapis.com';
 
 async function complaints(filePath, code) {
@@ -31,6 +32,9 @@ const FORBIDDEN = [
   [ADMIN_PAGE, `export const url = \`${GEMINI}/v1\`;`, 'apps/ai'],
   [API_FILE, `export const url = '${GEMINI}';`, 'apps/ai'],
   [API_FILE, "import { GoogleGenAI } from '@google/genai';", 'apps/ai'],
+  [CATALOGUE_FILE, "import { sql } from 'drizzle-orm';", 'database'],
+  [CATALOGUE_FILE, "import { cards } from '../../../apps/api/src/db/schema';", 'share'],
+  [CATALOGUE_FILE, "import { useState } from 'react';", 'share'],
 ];
 
 const ALLOWED = [

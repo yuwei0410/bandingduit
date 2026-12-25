@@ -16,5 +16,6 @@ export const callbackInput = z.object({
     z.string().regex(/^01\d{8,9}$/, 'Enter a Malaysian mobile number, such as 012-345 6789.'),
   ),
   email: z.string().transform((email) => email.replace(/\p{Cf}/gu, '').trim()).pipe(z.email(EMAIL).max(254, EMAIL)),
-  cardSlug: z.string(),
+  productSlug: z.string().nullish(),
+  cardSlug: z.string().nullish(), // from the first version of the website
 });

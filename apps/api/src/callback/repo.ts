@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { type Problem, problemsIn } from '../admin/input';
 import type { Db } from '../db/client';
 import { withoutDetails } from '../db/errors';
-import { callbackRequests, cards, contactReveals } from '../db/schema';
+import { callbackRequests, cards, contactReveals, products } from '../db/schema';
 import { callbackInput } from './input';
 import { formatPhone } from './mask';
 
@@ -15,10 +15,44 @@ const SAVING_LOCK = 1; // any fixed number that nothing else in this database us
 /** Requests older than this are deleted, and are not shown while they wait for that. */
 export const EXPIRY = sql`now() - interval '30 days'`;
 
+/**
+ * What a request is about. A card comes first: only the first version of the website sends one, and
+ * the API of that time changes the card of a request without its product.
+ */
+export const productName = sql<string>`coalesce(${cards.name}, ${products.name})`;
+
 export interface CallbackResult { saved: boolean; problems: Problem[] }
 
 const SAVED: CallbackResult = { saved: true, problems: [] };
 const refused = (...problems: Problem[]): CallbackResult => ({ saved: false, problems });
+
+interface Choice { productId: number | null; cardId: number | null }
+
+/** Finds what the visitor chose, or says why it cannot be chosen. */
+async function findChoice(
+  db: Db,
+  { productSlug, cardSlug }: { productSlug?: string | null; cardSlug?: string | null },
+): Promise<Choice | Problem> {
+  const isOld = typeof productSlug !== 'string' && typeof cardSlug === 'string';
+  const word = isOld ? 'card' : 'product';
+  const slug = (isOld ? cardSlug : productSlug) ?? '';
+  const [product] = await db.select({ id: products.id, visible: products.visible }).from(products)
+    .where(eq(products.slug, slug));
+  if (isOld) {
+    const [card] = await db.select({ id: cards.id }).from(cards)
+      .where(and(eq(cards.slug, slug), eq(cards.visible, true)));
+    // The same card as a product may well be hidden: only the first website still offers it.
+    if (card) return { productId: product?.id ?? null, cardId: card.id };
+  } else if (product?.visible) {
+    return { productId: product.id, cardId: null };
+  }
+  return {
+    field: `${word}Slug`,
+    message: slug
+      ? `This ${word} is no longer offered. Please choose another.` // hidden while the form was open
+      : `Choose a ${word} from the list.`,
+  };
+}
 
 /** Saves what a visitor sent. The same form ID again corrects the request instead of adding one. */
 export async function saveRequest(
@@ -31,21 +65,12 @@ export async function saveRequest(
   if (problems.some(({ field }) => field === 'id' || field === 'attempt')) {
     return refused({ field: '', message: 'Please reload the page and try again.' });
   }
-  const cardSlug = (input as { cardSlug: string }).cardSlug;
-  const [card] = await db.select({ id: cards.id }).from(cards)
-    .where(and(eq(cards.slug, cardSlug), eq(cards.visible, true)));
-  if (!card) {
-    problems.push({
-      field: 'cardSlug',
-      message: cardSlug
-        ? 'This card is no longer offered. Please choose another.' // hidden while the form was open
-        : 'Choose a card from the list.',
-    });
-  }
-  if (!parsed.success || !card) return refused(...problems);
+  const choice = await findChoice(db, input as { productSlug?: string; cardSlug?: string });
+  if ('field' in choice) problems.push(choice);
+  if (!parsed.success || 'field' in choice) return refused(...problems);
 
   const { id, attempt, name, phone, email } = parsed.data;
-  const details = { attempt, name, phone, email, cardId: card.id };
+  const details = { attempt, name, phone, email, ...choice };
   try {
     return await db.transaction(async (tx) => {
       // One at a time, so that requests sent together cannot slip past the limits.
@@ -92,7 +117,7 @@ export interface StoredRequest {
   name: string;
   phone: string;
   email: string;
-  cardName: string;
+  productName: string;
   createdAt: Date;
   announcedAt: Date | null;
   reveals: { login: string; revealedAt: Date }[];
@@ -102,9 +127,10 @@ export interface StoredRequest {
 export async function listRequests(db: Db): Promise<StoredRequest[]> {
   const { id, name, phone, email, createdAt, announcedAt } = callbackRequests;
   const requests = await db
-    .select({ id, name, phone, email, createdAt, announcedAt, cardName: cards.name })
+    .select({ id, name, phone, email, createdAt, announcedAt, productName })
     .from(callbackRequests)
-    .innerJoin(cards, eq(callbackRequests.cardId, cards.id))
+    .leftJoin(products, eq(callbackRequests.productId, products.id))
+    .leftJoin(cards, eq(callbackRequests.cardId, cards.id))
     .where(gt(createdAt, EXPIRY))
     .orderBy(desc(createdAt))
     .limit(LONGEST_LIST);

@@ -20,6 +20,8 @@ export const callbackTypeDefs = /* GraphQL */ `
     name: String!
     maskedPhone: String!
     maskedEmail: String!
+    productName: String!
+    "The same name, for the first version of the website."
     cardName: String!
     createdAt: String!
     "Whether Discord has been told."
@@ -45,7 +47,9 @@ export const callbackTypeDefs = /* GraphQL */ `
     name: String!
     phone: String!
     email: String!
-    cardSlug: String!
+    productSlug: String
+    "Only the first version of the website sends this."
+    cardSlug: String
   }
 
   type CallbackResult {
@@ -68,7 +72,8 @@ const masked = (request: StoredRequest) => ({
   name: request.name,
   maskedPhone: maskPhone(request.phone),
   maskedEmail: maskEmail(request.email),
-  cardName: request.cardName,
+  productName: request.productName,
+  cardName: request.productName,
   createdAt: request.createdAt.toISOString(),
   announced: request.announcedAt !== null,
   reveals: request.reveals.map(({ login, revealedAt }) => ({
