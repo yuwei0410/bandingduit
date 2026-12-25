@@ -2,6 +2,22 @@ import nextVitals from 'eslint-config-next/core-web-vitals';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
+// The architecture rules of CLAUDE.md. A later block replaces a rule's settings instead of adding
+// to them, so each block below lists everything that applies to its files.
+const ONLY_API = 'Only apps/api touches the database. Ask the API instead.';
+const DATABASE_LIBRARY = { group: ['pg', 'drizzle-orm', 'drizzle-orm/**', 'drizzle-kit'], message: ONLY_API };
+const API_CODE = { group: ['**/api/src/**', '@bandingduit/api*'], message: ONLY_API };
+const GEMINI_LIBRARY = {
+  group: ['@google/genai', '@google/generative-ai'],
+  message: 'Only apps/ai calls Gemini, so that questions are redacted first.',
+};
+const GEMINI_ADDRESS = ['Literal[value=/generativelanguage/]', 'TemplateElement[value.raw=/generativelanguage/]']
+  .map((selector) => ({ selector, message: GEMINI_LIBRARY.message }));
+const NO_COOKIES = 'Only /admin and /api/auth may read cookies: a public page that does is no longer prebuilt.';
+const MAY_READ_COOKIES = [
+  'apps/web/src/app/admin/**', 'apps/web/src/app/api/auth/**', 'apps/web/src/lib/admin-api.ts',
+];
+
 export default defineConfig([
   globalIgnores([
     '**/.next/',
@@ -32,6 +48,40 @@ export default defineConfig([
       '@typescript-eslint/no-unsafe-member-access': 'off',
       '@typescript-eslint/no-unsafe-return': 'off',
       '@typescript-eslint/require-await': 'off',
+    },
+  },
+  {
+    files: ['apps/web/**/*.{ts,tsx}', 'e2e/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [DATABASE_LIBRARY, API_CODE, GEMINI_LIBRARY] }],
+    },
+  },
+  {
+    // Website tests may borrow the API's sample data, which needs no database.
+    files: ['apps/web/test/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [DATABASE_LIBRARY, GEMINI_LIBRARY] }] },
+  },
+  {
+    files: ['apps/api/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [GEMINI_LIBRARY] }] },
+  },
+  {
+    files: ['apps/*/**/*.{ts,tsx}', 'e2e/**/*.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...GEMINI_ADDRESS] },
+  },
+  {
+    // The public part of the website.
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    ignores: MAY_READ_COOKIES,
+    rules: {
+      'no-restricted-imports': ['error', {
+        paths: [{ name: 'next/headers', importNames: ['cookies'], message: NO_COOKIES }],
+        patterns: [DATABASE_LIBRARY, API_CODE, GEMINI_LIBRARY, { group: ['**/admin-api'], message: NO_COOKIES }],
+      }],
+      'no-restricted-syntax': [
+        'error', ...GEMINI_ADDRESS,
+        { selector: "MemberExpression[property.name='cookies']", message: NO_COOKIES },
+      ],
     },
   },
   {

@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "npm run test --workspaces --if-present",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "eslint . --max-warnings 0 && node --test eslint.config.test.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "check:ai": "cd apps/ai && uv run --locked ruff check && uv run ruff format --check && uv run mypy && uv run pytest -q",
