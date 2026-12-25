@@ -53,6 +53,7 @@ Link on the site: [Boost Bank, Digital Savings Account](https://myboostbank.co/s
 | Minimum to open | RM 1 | "as low as RM1" | Own page | none |
 | Shariah-compliant | No | Described as a conventional savings account; PIDM lists Boost Bank among conventional banks | [Information sheet](https://myboostbank.co/sites/default/files/2025-01/Digital_Savings_Account_Product_Disclosure_Sheet_Jan_2025.pdf) | January 2025 |
 | Protected by PIDM | Yes | Up to RM250,000 for each depositor | Own page | none |
+| Benefit: daily interest | Worked out daily | "2.5% p.a. daily interest" | [Help centre](https://support.myboostbank.co/hc/en-gb/articles/9918235319951-What-are-the-interest-rates-I-will-earn-on-my-Boost-Bank-account) | none |
 | Benefit: jars | Up to 8 Savings Jars | "a maximum of eight (8) Savings Jars" | [Help centre](https://support.myboostbank.co/hc/en-gb/articles/8273836280335-Is-there-a-minimum-and-maximum-amount-to-put-in-to-create-Savings-Jars) | none |
 
 Left out: the special jars at 3.3% to 4% that end on 31 December 2026, and the jars that lock money in (TimeJar,
