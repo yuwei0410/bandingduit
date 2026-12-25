@@ -4,14 +4,13 @@ import {
 } from '../src/index';
 
 const cards = categoryBySlug('cards')!;
-const savings = () => categoryBySlug('savings')!;
+const savings = categoryBySlug('savings')!;
 const shown = (key: string, details: Details, category = cards) =>
   show(category.details.find((detail) => detail.key === key)!, details);
 
 test('each category has its own address and complete filters', () => {
   expect(new Set(CATEGORIES.map(({ slug }) => slug)).size).toBe(CATEGORIES.length);
-  // Savings are described but not listed yet, so CATEGORIES alone would skip them.
-  for (const { details, filters, orderForAi } of new Set([...CATEGORIES, savings()])) {
+  for (const { details, filters, orderForAi } of CATEGORIES) {
     const keys = details.map(({ key }) => key);
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys).toEqual(expect.arrayContaining([orderForAi, ...filters.map(({ detail }) => detail)]));
@@ -19,36 +18,41 @@ test('each category has its own address and complete filters', () => {
   expect(categoryBySlug('nope')).toBeUndefined();
 });
 
-test('savings are known but not listed yet', () => {
-  expect(categoryBySlug('savings')).toBeDefined();
-  expect(CATEGORIES.map(({ slug }) => slug)).toEqual(['cards']);
+test('cards and savings accounts are listed, in that order', () => {
+  expect(CATEGORIES.map(({ slug }) => slug)).toEqual(['cards', 'savings']);
+  for (const category of CATEGORIES) expect(categoryBySlug(category.slug)).toBe(category);
 });
 
 test.each([
   ['basicRate', 205, '2.05%'], ['basicRate', 25, '0.25%'], ['highestRate', 400, 'Up to 4%'],
   ['minToOpen', 0, 'No minimum'],
 ])('savings: %s %s is shown as %s', (key, value, text) => {
-  expect(shown(key, { [key]: value }, savings())).toBe(text);
+  expect(shown(key, { [key]: value }, savings)).toBe(text);
 });
 
 test.each([
   [25, 25, null, 'Does not apply'],
   [null, null, null, 'Check with provider'],
   [25, 300, 'Money in a Savings Pot', 'Money in a Savings Pot'],
+  // Only one rate known: they are not known to be the same, so the conditions still count.
+  [null, 300, 'Money in a Savings Pot', 'Money in a Savings Pot'],
+  [null, 300, null, 'Check with provider'],
+  [25, null, 'Money in a Savings Pot', 'Money in a Savings Pot'],
+  [25, null, null, 'Check with provider'],
 ])('with a basic rate of %s and a highest rate of %s, the conditions %j are shown as %s', (
   basicRate, highestRate, highestRateOn, text,
 ) => {
-  expect(shown('highestRateOn', { basicRate, highestRate, highestRateOn }, savings())).toBe(text);
+  expect(shown('highestRateOn', { basicRate, highestRate, highestRateOn }, savings)).toBe(text);
 });
 
 test('the amount to open an account keeps what fits and what is unknown', () => {
   const accounts = [100, 2000, null, 2001].map((minToOpen) => ({ details: { minToOpen } }));
-  expect(filterProducts(savings(), accounts, { canPutIn: '20' })).toEqual(accounts.slice(0, 3));
+  expect(filterProducts(savings, accounts, { canPutIn: '20' })).toEqual(accounts.slice(0, 3));
 });
 
 test('the Shariah box keeps Shariah accounts and unknown ones', () => {
   const accounts = [true, false, null].map((shariah) => ({ details: { shariah } }));
-  expect(filterProducts(savings(), accounts, { shariahOnly: true })).toEqual([accounts[0], accounts[2]]);
+  expect(filterProducts(savings, accounts, { shariahOnly: true })).toEqual([accounts[0], accounts[2]]);
 });
 
 test.each([

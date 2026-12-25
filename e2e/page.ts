@@ -13,9 +13,9 @@ export const overflow = (page: Page) =>
     return scrollWidth - clientWidth;
   });
 
-/** What the card list says it shows. Read from the page, as the owner can add and hide cards. */
+/** What a product list says it shows. Read from the page, as the owner can add and hide products. */
 export async function listed(page: Page) {
-  const line = page.getByText(/^Showing \d+ of \d+ cards$/);
+  const line = page.getByText(/^Showing \d+ of \d+ (cards|accounts)$/);
   await expect(line).toBeVisible();
   const [shown, total] = (await line.innerText()).match(/\d+/g)!.map(Number);
   return { shown, total };

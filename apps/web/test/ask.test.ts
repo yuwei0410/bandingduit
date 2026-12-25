@@ -74,6 +74,8 @@ test('an answer links to its sources', async () => {
     sources: [
       { kind: 'PRODUCT_LIST', category: 'cards', slug: null, title: 'All credit cards' },
       { kind: 'PRODUCT', category: 'cards', slug: 'rimba-fuel', title: 'Rimba Fuel' },
+      { kind: 'PRODUCT_LIST', category: 'savings', slug: null, title: 'All savings accounts' },
+      { kind: 'PRODUCT', category: 'savings', slug: 'made-up-saver', title: 'Made-up Saver' },
       { kind: 'GUIDE', category: null, slug: 'cashback-vs-points', title: 'Cashback or points' },
     ],
   }));
@@ -85,6 +87,8 @@ test('an answer links to its sources', async () => {
       sources: [
         { href: '/cards', title: 'All credit cards' },
         { href: '/cards/rimba-fuel', title: 'Rimba Fuel' },
+        { href: '/savings', title: 'All savings accounts' },
+        { href: '/savings/made-up-saver', title: 'Made-up Saver' },
         { href: '/guides/cashback-vs-points', title: 'Cashback or points' },
       ],
     },

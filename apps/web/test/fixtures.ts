@@ -4,6 +4,21 @@ import type { Product } from '../src/lib/types';
 /** The real credit cards, in the shape the API returns them. Tests must not depend on their figures. */
 export const products: Product[] = seedProducts.filter(({ category }) => category === 'cards');
 
+/** The real savings accounts, in the same shape. */
+export const accounts: Product[] = seedProducts.filter(({ category }) => category === 'savings');
+
+/** An invented account. Whatever is not given is not known. */
+export function madeUpAccount(slug: string, details: Product['details'] = {}): Product {
+  return {
+    ...madeUp(slug),
+    category: 'savings',
+    details: {
+      basicRate: null, highestRate: null, highestRateOn: null, minToOpen: null, shariah: null, pidm: null,
+      ...details,
+    },
+  };
+}
+
 /** An invented product, for tests that depend on a figure. Whatever is not given is not known. */
 export function madeUp(slug: string, details: Product['details'] = {}): Product {
   return {
