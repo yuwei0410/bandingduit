@@ -134,7 +134,7 @@ async function main() {
   async function countWrong(questions: [question: string, check: Check][]): Promise<number> {
     let wrong = 0;
     for (const [question, check] of questions) {
-      const result = await ask(question, question, true); // a new visitor each time: one may ask 10 an hour
+      const result = await ask(question, question); // a new visitor each time: one may ask 10 an hour
       const answered = result.status === 'ANSWERED' || result.status === 'UNKNOWN';
       const ok = answered && check(result);
       if (!ok) wrong++;

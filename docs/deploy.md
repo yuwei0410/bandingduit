@@ -132,6 +132,15 @@ Both services share 750 free hours a month. The AI service only wakes for questi
 plenty. If the hours ever run out, Render stops both until the next month. The website keeps showing
 its saved pages.
 
+## Going back after the old tables are gone
+
+Migration `0005` removed the first version's tables of made-up cards and banks. An API from before it
+cannot start against the database any more, so **Rollback** in Render is not enough on its own. First
+restore the database in Neon to a time before that deploy. Neon keeps 6 hours of history, so this only
+works for 6 hours, and whatever was saved after that time is lost. Then roll the API back straight
+away. If the new API started again in between (a restart or a wake-up applies `0005` again), restore
+the database once more.
+
 ## Check it works
 
 - The API `/health` address shows `{"ok":true}`.
@@ -238,3 +247,12 @@ Real credit cards replaced the made-up ones on 25 December 2026. Checked on the 
 - Lighthouse, one run per page: performance 99 on the card list and 97 on a comparison, accessibility 100
   on both.
 - Not tried on the live site: changing a product in Admin. The automated tests cover it.
+
+Savings accounts (step 2) went live on 25 December 2026. Checked on the live site that day, only by reading and asking:
+
+- The savings list shows the five accounts. Each account's page has its source link and date, and every rate that
+  takes conditions shows them. The home page, the comparison and the callback form open and mention savings.
+- `Which savings account has the highest rate?` was answered in 8 seconds with the rate's conditions, end date and
+  two sources.
+- Not tried on the live site: the filters and ticking accounts to compare, a callback request about an account,
+  changing an account in Admin, the browser tests and Lighthouse. The automated tests cover the first three.

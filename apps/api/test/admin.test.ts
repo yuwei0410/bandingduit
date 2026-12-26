@@ -1,8 +1,9 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import type { Db } from '../src/db/client';
-import { cards, guides } from '../src/db/schema';
+import { guides, products } from '../src/db/schema';
 import { seed } from '../src/db/seed';
+import { seedProducts } from '../src/db/seed-products';
 import { createApp } from '../src/server';
 import { type Answer, listen, resetTestDb, type TestApi } from './helpers';
 import { admin, demoSession, ownerSession, strangerSession } from './session';
@@ -22,12 +23,14 @@ afterEach(async () => {
   await close();
 });
 
-const ALL = '{ adminCards { visible card { slug } } }';
+const ALL = '{ adminProducts { visible product { slug } } }';
+const CARDS = '{ products(category: "cards") { slug } }';
+const cardCount = seedProducts.filter(({ category }) => category === 'cards').length;
 const codeOf = async (answer: Promise<Answer>) => (await answer).errors?.[0]?.extensions?.code;
 
 test('visitors cannot read admin data', async () => {
-  for (const query of [ALL, '{ adminGuides { visible } }', '{ adminCard(slug: "awan-lite") { visible } }',
-    '{ adminGuide(slug: "cashback-vs-points") { visible } }', '{ banks { slug } }']) {
+  for (const query of [ALL, '{ adminGuides { visible } }', '{ adminProduct(slug: "hlb-wise") { visible } }',
+    '{ adminGuide(slug: "cashback-vs-points") { visible } }']) {
     expect(await codeOf(api.ask(query)), query).toBe('UNAUTHENTICATED');
   }
 });
@@ -43,30 +46,30 @@ test('everyone can ask who they are', async () => {
     .toEqual({ role: 'OWNER', login: 'yuwei0410' });
 });
 
-test('owner and demo see hidden cards and guides, visitors do not', async () => {
-  await db.update(cards).set({ visible: false }).where(eq(cards.slug, 'awan-lite'));
+test('owner and demo see hidden products and guides, visitors do not', async () => {
+  await db.update(products).set({ visible: false }).where(eq(products.slug, 'hlb-wise'));
   await db.update(guides).set({ visible: false }).where(eq(guides.slug, 'cashback-vs-points'));
   for (const session of [await ownerSession(), await demoSession()]) {
     const { data } = await api.ask(
-      `{ adminCards { visible card { slug } } adminGuides { visible guide { slug } } banks { slug }
-         adminCard(slug: "awan-lite") { visible card { name } }
+      `{ adminProducts { visible product { slug } } adminGuides { visible guide { slug } }
+         adminProduct(slug: "hlb-wise") { visible product { name } }
          adminGuide(slug: "cashback-vs-points") { visible }
-         cards { slug } guides { slug } card(slug: "awan-lite") { slug } }`, session);
-    expect(data.adminCards).toHaveLength(12);
-    expect(data.adminCards).toContainEqual({ visible: false, card: { slug: 'awan-lite' } });
+         products(category: "cards") { slug } guides { slug } product(category: "cards", slug: "hlb-wise") { slug } }`,
+      session);
+    expect(data.adminProducts).toHaveLength(seedProducts.length);
+    expect(data.adminProducts).toContainEqual({ visible: false, product: { slug: 'hlb-wise' } });
     expect(data.adminGuides).toHaveLength(5);
-    expect(data.banks).toHaveLength(4);
-    expect(data.adminCard).toEqual({ visible: false, card: { name: 'Awan Lite' } });
+    expect(data.adminProduct).toEqual({ visible: false, product: { name: 'HLB WISE' } });
     expect(data.adminGuide).toEqual({ visible: false });
-    expect(data.cards).toHaveLength(11);
+    expect(data.products).toHaveLength(cardCount - 1);
     expect(data.guides).toHaveLength(4);
-    expect(data.card).toBeNull();
+    expect(data.product).toBeNull();
   }
 });
 
 test('without a secret the public site still works and admin stays closed', async () => {
   const plain = await listen(createApp(db));
-  expect((await plain.ask('{ cards { slug } }')).data.cards).toHaveLength(12);
+  expect((await plain.ask(CARDS)).data.products).toHaveLength(cardCount);
   expect(await codeOf(plain.ask(ALL, await ownerSession()))).toBe('UNAUTHENTICATED');
   plain.stop();
 });

@@ -10,7 +10,7 @@ import { createDb } from '../src/db/client';
 import { runMigrations } from '../src/db/migrate';
 
 /** Runs only the first migrations, to try the later ones on a database that already holds something. */
-async function runFirstMigrations(db: Parameters<typeof runMigrations>[0], count: number) {
+export async function runFirstMigrations(db: Parameters<typeof runMigrations>[0], count: number) {
   const folder = mkdtempSync(path.join(tmpdir(), 'migrations-'));
   cpSync(fileURLToPath(new URL('../drizzle', import.meta.url)), folder, { recursive: true });
   const journal = path.join(folder, 'meta/_journal.json');

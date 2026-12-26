@@ -13,8 +13,9 @@ const NOT_HERE = 'The Ask box is not available in your country, because of the A
 const UNAVAILABLE = 'The Ask box is not available right now. The rest of the website works.';
 const WAKING = 'The Ask box is still waking up. Please press Ask again in a minute.';
 const NO_ANSWER = 'The service did not answer. Please try again.';
-const OUT_OF_DATE = 'This page is out of date. Please reload it, then ask again.';
 
+// The API ignores `products`. It stays while an API that reads it may still be running: the website
+// goes live first, and that one would answer about the made-up cards without it.
 const MUTATION = `mutation ($question: String!) { result: ask(question: $question, products: true) {
   status answer sources { kind category slug title } problems { field message } } }`;
 
@@ -48,10 +49,6 @@ export async function askQuestion(_previous: AskState, form: FormData): Promise<
   const values = readForm(form);
   const question = (values.question ?? '').slice(0, LONGEST_VALUE);
   const failed = (message: string): AskState => ({ values, problems: {}, message });
-
-  // A page of the old website still open in a tab would show an answer about real cards under its
-  // old "all made up" notice. Only this website's form has the field. Remove in Part 3.
-  if (!('products' in values)) return failed(OUT_OF_DATE);
 
   const visitor = await headers();
   if (!freeAiAllowed(visitor.get('x-vercel-ip-country'))) return failed(NOT_HERE);

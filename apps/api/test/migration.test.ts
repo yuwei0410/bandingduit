@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
-import { afterEach, beforeEach, expect, test } from 'vitest';
-import type { Db } from '../src/db/client';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { createDb, type Db } from '../src/db/client';
 import { runMigrations } from '../src/db/migrate';
-import { resetTestDb } from './helpers';
+import { resetTestDb, runFirstMigrations } from './helpers';
 
 let db: Db;
 let close: () => Promise<void>;
@@ -28,11 +28,42 @@ const addRequest = async (cardId: number) => {
     values (${id}, 'A', '0123456789', 'a@example.com', ${cardId}, 1, 'v')`);
   return id;
 };
+/** After the first of the two steps (0004), which every database that is online has been through. */
+const runStepOne = () => runFirstMigrations(db, 5);
+/** A request as the API of that time saved it: with a card, a product or both. */
+async function addLaterRequest(name: string, cardId: number | null, productId: number | null) {
+  const id = randomUUID();
+  await db.execute(sql`insert into callback_requests (id, name, phone, email, card_id, product_id, attempt, visitor)
+    values (${id}, ${name}, '0123456789', 'a@example.com', ${cardId}, ${productId}, 1, 'v')`);
+  return id;
+}
+const addPassage = (kind: string, slug: string) => db.execute(sql`insert into passages
+  (kind, slug, position, hash, title, text, embedding)
+  values (${kind}, ${slug}, 0, 'h', 'T', 'x', ${`[${new Array(768).fill(1).join()}]`}::vector)`);
+const idOf = async (slug: string) =>
+  (await rows(sql`select id from products where slug = ${slug}`))[0]?.id as number;
+const tableExists = async (table: string) =>
+  (await rows(sql`select to_regclass(${table}) is not null as found`))[0].found;
+
+/** A database after 0004 that the old API has gone on writing to. */
+async function usedSinceStepOne() {
+  await oldContent();
+  await runStepOne();
+  // A card added since then has no product yet.
+  await db.execute(sql`insert into cards (slug, bank_id, name, annual_fee_rm, cashback_bps, has_travel_perks,
+    min_annual_income_rm, interest_rate_bps, summary, perks, visible)
+    values ('rimba-new', 1, 'Rimba New', 80, 250, true, 30000, 1500, 'Added later.', '{Lounge}', true)`);
+  await db.execute(sql`insert into products (category, slug, provider, name, summary, benefits, details,
+    source_name, source_url, as_of) values ('cards', 'real-card', 'A bank', 'Real Card', 'S', '{B}', '{}',
+    'A page', 'https://example.com', '2026-12-25')`);
+  for (const [kind, slug] of [['card', 'rimba-fuel'], ['card', 'rimba-new'], ['product', 'real-card'],
+    ['guide', 'a-guide']]) await addPassage(kind, slug);
+}
 
 test('made-up cards become hidden products, and requests keep theirs', async () => {
   await oldContent();
   const id = await addRequest(1);
-  await runMigrations(db);
+  await runStepOne();
 
   const products = await rows(sql`select * from products order by slug`);
   expect(products).toHaveLength(2);
@@ -68,4 +99,78 @@ test('an untouched guide no longer says that figures are made up, and an edited 
   await add(edited);
   await runMigrations(db);
   expect(await rows(sql`select body from guides`)).toEqual([{ body: edited }]);
+});
+
+test('the old tables go, and every card and request is kept', async () => {
+  await usedSinceStepOne();
+  const real = await idOf('real-card');
+  const onlyCard = await addLaterRequest('Only card', 3, null);
+  const onlyProduct = await addLaterRequest('Only product', null, real);
+  // The old API changed the card of a request without its product.
+  const corrected = await addLaterRequest('Corrected', 1, real);
+  const before = await rows(sql`select * from products order by slug`);
+
+  await runMigrations(db);
+
+  const products = await rows(sql`select * from products order by slug`);
+  expect(products.map(({ slug, visible }) => [slug, visible])).toEqual(
+    [['real-card', true], ['rimba-fuel', false], ['rimba-new', false], ['rimba-old', false]]);
+  expect(products.filter(({ slug }) => slug !== 'rimba-new')).toEqual(before); // nothing else changed
+  expect(products[2]).toMatchObject({
+    category: 'cards', provider: 'Rimba Demo Bank', name: 'Rimba New', summary: 'Added later.', benefits: ['Lounge'],
+    details: {
+      annualFee: 8000, cashback: 250, cashbackOn: null, travelPerks: true, minIncome: 3000000, interest: 1500,
+    },
+  });
+  expect(await rows(sql`select id, name, product_id from callback_requests order by name`)).toEqual([
+    { id: corrected, name: 'Corrected', product_id: await idOf('rimba-fuel') },
+    { id: onlyCard, name: 'Only card', product_id: await idOf('rimba-new') },
+    { id: onlyProduct, name: 'Only product', product_id: real },
+  ]);
+  expect([await tableExists('cards'), await tableExists('banks')]).toEqual([false, false]);
+  expect(await rows(sql`select column_name, is_nullable from information_schema.columns
+    where table_name = 'callback_requests' and column_name in ('card_id', 'product_id')`))
+    .toEqual([{ column_name: 'product_id', is_nullable: 'NO' }]);
+  expect(await rows(sql`select kind from passages order by kind`)).toEqual([{ kind: 'guide' }, { kind: 'product' }]);
+});
+
+test('a database from before the first step goes through both at once', async () => {
+  await oldContent();
+  await addRequest(1);
+  await runMigrations(db);
+  expect(await rows(sql`select product_id from callback_requests`))
+    .toEqual([{ product_id: await idOf('rimba-fuel') }]);
+  expect(await tableExists('cards')).toBe(false);
+});
+
+test('if the clean-up fails, the database stays as it was', async () => {
+  await usedSinceStepOne();
+  await addLaterRequest('About nothing', null, null); // no code saves this, and it cannot be carried over
+  const state = () => Promise.all([
+    rows(sql`select * from products order by id`), rows(sql`select * from cards order by id`),
+    rows(sql`select * from banks`), rows(sql`select * from callback_requests`),
+    rows(sql`select kind, slug from passages order by id`), rows(sql`select * from drizzle.__drizzle_migrations`),
+  ]);
+  const before = await state();
+  await expect(runMigrations(db)).rejects.toThrow();
+  expect(await state()).toEqual(before);
+});
+
+test('a request that is saved while the clean-up starts is kept', async () => {
+  await usedSinceStepOne();
+  const other = createDb(process.env.TEST_DATABASE_URL!);
+  let cleanUp: Promise<void>;
+  // The old API still runs while the new one migrates.
+  await other.db.transaction(async (tx) => {
+    await tx.execute(sql`insert into callback_requests (id, name, phone, email, card_id, attempt, visitor)
+      values (${randomUUID()}, 'A', '0123456789', 'a@example.com', 3, 1, 'v')`);
+    cleanUp = runMigrations(db);
+    cleanUp.catch(() => {}); // looked at below
+    await vi.waitFor(async () =>
+      expect((await tx.execute(sql`select 1 from pg_locks where not granted`)).rows).not.toEqual([]));
+  });
+  await other.close();
+  await cleanUp!;
+  expect(await rows(sql`select product_id from callback_requests`))
+    .toEqual([{ product_id: await idOf('rimba-new') }]);
 });

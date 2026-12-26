@@ -41,13 +41,9 @@ export function AskForm() {
       after={({ reply }) => reply && <Reply {...reply} />}
     >
       {(state) => (
-        <>
-          {/* Tells askQuestion that this is not an old page still open in a tab. Remove in Part 3. */}
-          <input type="hidden" name="products" value="yes" />
-          <Field name="question" label="Your question" hint="Such as: Which cards have no annual fee?" state={state}>
-            {(field) => <input {...field} autoComplete="off" />}
-          </Field>
-        </>
+        <Field name="question" label="Your question" hint="Such as: Which cards have no annual fee?" state={state}>
+          {(field) => <input {...field} autoComplete="off" />}
+        </Field>
       )}
     </SendForm>
   );

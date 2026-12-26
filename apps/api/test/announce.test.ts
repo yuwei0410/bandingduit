@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { type Announcer, createAnnouncer, readWebhookConfig } from '../src/callback/announce';
 import type { Db } from '../src/db/client';
-import { callbackRequests, cards, products } from '../src/db/schema';
+import { callbackRequests, products } from '../src/db/schema';
 import { seed } from '../src/db/seed';
 import { createApp } from '../src/server';
 import { listen, resetTestDb, type TestApi } from './helpers';
@@ -62,9 +62,9 @@ async function start(withAnnouncer?: Announcer): Promise<TestApi> {
   apis.push(api);
   return api;
 }
-async function send(api: TestApi, cardSlug = 'awan-lite') {
+async function send(api: TestApi, productSlug = 'maybank-2-gold') {
   const input = {
-    id: randomUUID(), name: 'Aisyah Test', phone: '0123456789', email: 'aisyah@example.com', cardSlug,
+    id: randomUUID(), name: 'Aisyah Test', phone: '0123456789', email: 'aisyah@example.com', productSlug,
     attempt: 1,
   };
   const { data } = await api.ask(
@@ -74,9 +74,9 @@ async function send(api: TestApi, cardSlug = 'awan-lite') {
   expect(data.r).toEqual({ saved: true });
 }
 async function addWaiting(count: number, daysAgo = 0) {
-  const [{ id: cardId }] = await db.select().from(cards).limit(1);
+  const [{ id: productId }] = await db.select().from(products).where(eq(products.slug, 'hlb-wise'));
   await db.insert(callbackRequests).values(Array.from({ length: count }, () => ({
-    id: randomUUID(), name: 'A', phone: '0123456789', email: 'a@example.com', cardId, visitor: 'v',
+    id: randomUUID(), name: 'A', phone: '0123456789', email: 'a@example.com', productId, visitor: 'v',
     attempt: 1, createdAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000),
   })));
 }
@@ -88,15 +88,14 @@ test('a saved request is announced without personal details', async () => {
   await vi.waitFor(async () => expect(await waiting()).toBe(0));
   expect(received).toHaveLength(1);
   expect(JSON.parse(received[0].body)).toEqual({
-    content: 'New demo callback request about Awan Lite. Open Admin to see it.',
+    content: 'New demo callback request about Maybank 2 Gold. Open Admin to see it.',
     allowed_mentions: { parse: [] },
   });
 });
 
-test('a request about a product is announced with its name', async () => {
+test('a request about a hidden product is still announced with its name', async () => {
   await addWaiting(1);
-  const [{ id: productId }] = await db.select().from(products).where(eq(products.slug, 'hlb-wise'));
-  await db.update(callbackRequests).set({ productId, cardId: null });
+  await db.update(products).set({ visible: false });
   await announcer().run();
   expect(received.map(({ body }) => (JSON.parse(body) as { content: string }).content))
     .toEqual(['New demo callback request about HLB WISE. Open Admin to see it.']);
@@ -172,11 +171,11 @@ test('daily upkeep sends what is waiting', async () => {
 
 test('requests at the same moment are announced once each', async () => {
   const api = await start(announcer());
-  await Promise.all([send(api), send(api, 'awan-miles'), send(api, 'rimba-fuel')]);
+  await Promise.all([send(api), send(api, 'pb-quantum-visa'), send(api, 'rhb-shell-visa')]);
   await vi.waitFor(async () => expect(await waiting()).toBe(0));
   expect(received.map(({ body }) => body).sort()).toEqual([
-    expect.stringContaining('Awan Lite'), expect.stringContaining('Awan Miles'),
-    expect.stringContaining('Rimba Fuel'),
+    expect.stringContaining('Maybank 2 Gold'), expect.stringContaining('PB Quantum Visa'),
+    expect.stringContaining('RHB Shell Visa'),
   ]);
 });
 

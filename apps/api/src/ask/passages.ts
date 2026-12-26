@@ -34,13 +34,10 @@ export async function refreshPassages(
   db: Db,
   ai: AiClient,
   signal: AbortSignal,
-  forProducts = false,
 ): Promise<Doc[]> {
-  const docs = await listDocuments(db, forProducts);
+  const docs = await listDocuments(db);
   const { kind, slug, hash } = passages;
-  const stored = await db.selectDistinct({ kind, slug, hash }).from(passages)
-    // The other version of the website still needs the passages of the other kind.
-    .where(inArray(kind, [forProducts ? 'product' : 'card', 'guide']));
+  const stored = await db.selectDistinct({ kind, slug, hash }).from(passages);
   const key = (doc: Pick<Doc, 'kind' | 'slug' | 'hash'>) => `${doc.kind} ${doc.slug} ${doc.hash}`;
 
   const wanted = new Set(docs.map(key));
@@ -61,7 +58,7 @@ export async function refreshPassages(
 
 /**
  * The passages of these documents whose meaning is closest to the question's, closest first. Others
- * are ignored: an overlapping question can still save a card that was hidden a moment ago.
+ * are ignored: an overlapping question can still save a product that was hidden a moment ago.
  */
 export async function nearestPassages(
   db: Db,

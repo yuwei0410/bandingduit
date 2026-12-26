@@ -24,7 +24,7 @@ const FORBIDDEN = [
   [PUBLIC_PAGE, "import pg from 'pg';", 'database'],
   [PUBLIC_PAGE, "import { sql } from 'drizzle-orm';", 'database'],
   [ADMIN_PAGE, "import { drizzle } from 'drizzle-orm/node-postgres';", 'database'],
-  [PUBLIC_PAGE, "import { cards } from '../../../../api/src/db/schema';", 'database'],
+  [PUBLIC_PAGE, "import { products } from '../../../../api/src/db/schema';", 'database'],
   [PUBLIC_PAGE, "import { cookies } from 'next/headers';", 'cookies'],
   [PUBLIC_PAGE, "import { adminRequest } from '@/lib/admin-api';", 'cookies'],
   [PUBLIC_PAGE, 'export const f = (r: { cookies: string }) => r.cookies;', 'cookies'],
@@ -33,7 +33,7 @@ const FORBIDDEN = [
   [API_FILE, `export const url = '${GEMINI}';`, 'apps/ai'],
   [API_FILE, "import { GoogleGenAI } from '@google/genai';", 'apps/ai'],
   [CATALOGUE_FILE, "import { sql } from 'drizzle-orm';", 'database'],
-  [CATALOGUE_FILE, "import { cards } from '../../../apps/api/src/db/schema';", 'share'],
+  [CATALOGUE_FILE, "import { products } from '../../../apps/api/src/db/schema';", 'share'],
   [CATALOGUE_FILE, "import { useState } from 'react';", 'share'],
 ];
 
@@ -42,7 +42,7 @@ const ALLOWED = [
   [AUTH_ROUTE, 'export const f = (r: { cookies: string }) => r.cookies;'],
   [PUBLIC_PAGE, "import { headers } from 'next/headers';"],
   [API_FILE, "import pg from 'pg';"],
-  ['apps/web/test/fixtures.ts', "import { cards } from '../../api/src/db/seed-data';"],
+  ['apps/web/test/fixtures.ts', "import { seedProducts } from '../../api/src/db/seed-products';"],
 ];
 
 for (const [file, code, reason] of FORBIDDEN) {

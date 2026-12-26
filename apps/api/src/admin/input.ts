@@ -34,17 +34,6 @@ export const text = (max: number, clean = oneLine) =>
 export const heading = (max: number) =>
   text(max).refine((value) => slugify(value) !== '', 'Use at least one letter (a-z) or number.');
 
-const ringgit = (max: number) => {
-  const message = `Enter a whole number from 0 to ${max.toLocaleString('en-MY')}.`;
-  return z.number(message).int(message).min(0, message).max(max, message);
-};
-
-const percent = () => {
-  const message = 'Enter a number from 0 to 100, with at most 2 decimals.';
-  return z.number(message).min(0, message).max(100, message)
-    .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6, message);
-};
-
 export const benefits = z.array(z.string())
   .transform((lines) => lines.map(oneLine).filter(Boolean))
   .pipe(
@@ -53,19 +42,6 @@ export const benefits = z.array(z.string())
       .max(6, 'Please list 6 benefits or fewer.'),
   );
 
-export const cardInput = z.object({
-  name: heading(60),
-  bankSlug: z.string(),
-  annualFeeRm: ringgit(100_000),
-  cashbackPercent: percent(),
-  hasTravelPerks: z.boolean(),
-  minAnnualIncomeRm: ringgit(10_000_000),
-  interestRatePercent: percent(),
-  summary: text(200),
-  perks: benefits,
-  visible: z.boolean(),
-});
-
 export const guideInput = z.object({
   title: heading(100),
   summary: text(200),
@@ -73,7 +49,6 @@ export const guideInput = z.object({
   visible: z.boolean(),
 });
 
-export type CardInput = z.infer<typeof cardInput>;
 export type GuideInput = z.infer<typeof guideInput>;
 
 /** Lists the first problem of each field. */

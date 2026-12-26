@@ -17,5 +17,4 @@ export const callbackInput = z.object({
   ),
   email: z.string().transform((email) => email.replace(/\p{Cf}/gu, '').trim()).pipe(z.email(EMAIL).max(254, EMAIL)),
   productSlug: z.string().nullish(),
-  cardSlug: z.string().nullish(), // from the first version of the website
 });
