@@ -394,7 +394,7 @@ export const seedProducts: SeedProduct[] = [
     slug: 'cimb-cash-plus',
     provider: 'CIMB',
     name: 'CIMB Cash Plus Personal Loan',
-    summary: 'A personal loan with interest on what you still owe.',
+    summary: 'A personal loan for employees, with interest on what you still owe.',
     benefits: [
       'No fee for paying off early',
       'Interest is worked out daily on what you still owe',
@@ -457,7 +457,7 @@ export const seedProducts: SeedProduct[] = [
       monthsFrom: null,
       monthsTo: 84,
       minIncome: 36_000_00,
-      shariah: false,
+      shariah: null,
     },
     sourceName: 'Alliance Bank, personal loan',
     sourceUrl: 'https://www.alliancebank.com.my/Personal/Financing/personal-loan-financing',

@@ -59,6 +59,8 @@ Link on the site: [CIMB, Cash Plus Personal Loan](https://www.cimb.com.my/en/per
 | Benefit | No fee for paying off early | Early settlement fee nil | [Fees](https://www.cimb.com.my/en/personal/help-support/rates-charges/interest-rates-charges/fees-charges/personal-loans.html) | none |
 | Benefit | Interest is worked out daily on what you still owe | Daily rest, reducing balance | Product page | none |
 
+The site's short description says the loan is for employees, as CIMB's notes and disclaimer do.
+
 ## RHB Personal Financing
 
 Link on the site: [RHB, Personal Financing product disclosure sheet](https://www.rhbgroup.com/-/media/Files/personal/loans/personal-financing/pf-pds.pdf)
@@ -91,7 +93,7 @@ Link on the site: [Alliance Bank, personal loan](https://www.alliancebank.com.my
 | Shortest time | Check with provider | Not clearly stated | | |
 | Longest time | 7 years | "Up to 7 years" | Loan page | none |
 | Minimum yearly income | RM 36,000 | RM 3,000 a month | Loan page | none |
-| Shariah-compliant | No | An interest-based loan | [CashFirst disclosure sheet](https://www.alliancebank.com.my/Alliance/media/Documents/Financing/CashFirst-Personal-Loan-PDS.pdf) | November 2025 |
+| Shariah-compliant | Check with provider | The loan page covers both a normal loan and an Islamic one (Financing-i) | [Loan page](https://www.alliancebank.com.my/Personal/Financing/personal-loan-financing) | none |
 | Benefit | No processing fee, collateral or guarantor | As said | Loan page | none |
 
 The disclosure sheet found is for "CashFirst" and says interest follows the "Rule of 78": paying off early saves less.

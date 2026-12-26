@@ -87,7 +87,7 @@ Filters: `amount` (`Amount you want to borrow (RM)`, `amountFrom` to `amountTo`,
 | slug | provider | name | summary |
 |---|---|---|---|
 | `maybank-personal-loan` | Maybank | Maybank Personal Loan | A personal loan with fixed monthly payments and no collateral. |
-| `cimb-cash-plus` | CIMB | CIMB Cash Plus Personal Loan | A personal loan with interest on what you still owe. |
+| `cimb-cash-plus` | CIMB | CIMB Cash Plus Personal Loan | A personal loan for employees, with interest on what you still owe. |
 | `rhb-personal-financing` | RHB | RHB Personal Financing | A personal loan with a rate that moves with RHB's base rate. |
 | `alliance-personal-loan` | Alliance Bank | Alliance Bank Personal Loan | A personal loan without a processing fee, collateral or guarantor. |
 | `gxbank-flexicredit` | GXBank | GXBank FlexiCredit | A credit line: you borrow in parts up to your limit, not all at once. |

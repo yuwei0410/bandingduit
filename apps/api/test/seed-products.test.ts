@@ -116,6 +116,12 @@ test("CIMB's lowest rate says who gets it and until when", () => {
   expect(cimb?.details.rateOn).toContain('31 December 2026');
 });
 
+// Its loan page sells both a conventional loan and an Islamic one, so neither answer is supported.
+test("Alliance's loan does not say whether it is Shariah-compliant", () => {
+  const alliance = loans.find(({ slug }) => slug === 'alliance-personal-loan');
+  expect(alliance?.details.shariah).toBeNull();
+});
+
 test('no text of a loan speaks of a flat rate', () => {
   expect(loans).toHaveLength(5);
   for (const { slug, name, summary, benefits, details, sourceName, sourceUrl } of loans) {

@@ -338,6 +338,14 @@ test.each([...providers, madeUpProvider('unsure')])(
       .toEqual({ details: provider.details, problems: [] });
   });
 
+test('the form for a new loan says that repayment times are in months', async () => {
+  pageData('OWNER', {});
+  const page = await html(NewProductPage({ params: Promise.resolve({ category: 'loans' }) }));
+  const labels = [...page.matchAll(/<label for="[^"]*">([^<]*)<\/label>/g)].map(([, text]) => text);
+  expect(labels).toContain('Shortest repayment time (months)');
+  expect(labels).toContain('Longest repayment time (months)');
+});
+
 test('the demo admin can read a product but not save it', async () => {
   pageData('DEMO', { adminProduct: { visible: true, product: madeUp('plain') } });
   const page = await html(EditProductPage(params('plain')));

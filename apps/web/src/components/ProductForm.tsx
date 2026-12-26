@@ -16,7 +16,9 @@ interface Props {
   today?: string;
 }
 
-const UNIT: Partial<Record<Detail['kind'], string>> = { money: ' (RM)', rate: ' (%)' };
+const UNIT: Partial<Record<Detail['kind'], string>> = {
+  money: ' (RM)', rate: ' (%)', months: ' (months)',
+};
 const YES_NO = [['yes', 'Yes'], ['no', 'No']];
 
 function DetailField({ detail, state }: { detail: Detail; state: FormState }) {
