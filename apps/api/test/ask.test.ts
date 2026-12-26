@@ -104,6 +104,19 @@ async function startMadeUp() {
   };
 }
 
+test('loans are not part of the Ask box yet', async () => {
+  const loans = seedProducts.filter(({ category }) => category === 'loans');
+  expect(loans).toHaveLength(5);
+  await (await start())('Which personal loan has the lowest rate?');
+  // Neither the tables nor the passages that a search found.
+  const given = JSON.stringify(ai.asked[0].passages);
+  for (const { name } of loans) expect(given).not.toContain(name);
+  expect(given).not.toContain('All personal loans');
+  const indexed = await db.select({ slug: passages.slug }).from(passages);
+  expect(indexed.length).toBeGreaterThan(0);
+  for (const { slug } of loans) expect(indexed.map((passage) => passage.slug)).not.toContain(slug);
+});
+
 test('sources name the product and its category', async () => {
   const ask = await startMadeUp();
   // The table of every category comes first, then the closest passage.

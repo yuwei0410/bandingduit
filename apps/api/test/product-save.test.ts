@@ -137,6 +137,26 @@ test('the owner can save an investment provider as typed', async () => {
   });
 });
 
+test('the owner can save a personal loan as typed', async () => {
+  const input = {
+    ...PRODUCT, name: 'Awan Demo Loan',
+    details: {
+      rateFrom: '6.45', rateTo: '14.68%', rateOn: 'By profile', amountFrom: 'RM 500', amountTo: '150,000',
+      monthsFrom: '6', monthsTo: '60', minIncome: '18000', shariah: 'no',
+    },
+  };
+  const { data, errors } = await api.ask(MUTATIONS.createProduct, await ownerSession(), { category: 'loans', input });
+  expect(errors).toBeUndefined();
+  expect(data.r).toEqual({ slug: 'awan-demo-loan', problems: [] });
+  expect((await stored('awan-demo-loan')).product).toMatchObject({
+    category: 'loans',
+    details: {
+      rateFrom: 645, rateTo: 1468, rateOn: 'By profile', amountFrom: 50_000, amountTo: 15_000_000,
+      monthsFrom: 6, monthsTo: 60, minIncome: 1_800_000, shariah: false,
+    },
+  });
+});
+
 test('an empty or missing detail is stored as not known', async () => {
   await save('createProduct', { ...PRODUCT, details: { annualFee: '', cashback: '0' } });
   expect((await stored('awan-demo-cafe-2')).product.details).toEqual({
