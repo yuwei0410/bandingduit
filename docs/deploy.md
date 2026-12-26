@@ -266,3 +266,10 @@ reading and asking:
   "Page not found", and the old `cards` question is refused.
 - `Which savings account has the highest rate?` was answered with its conditions and two sources.
 - Not tried on the live site: a callback request and Admin's own lists, which need signing in or sending data.
+
+Investments part 1 (step 3) went live on 26 December 2026. Checked on the live site that day, only by reading:
+
+- `/health` answers.
+- The API lists the five providers.
+- The website opens the home, card, savings and callback pages as before, and `/investments` says not found.
+- Nothing else was tried.
