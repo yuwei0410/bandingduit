@@ -56,7 +56,7 @@ test('loans are compared on these details and filters', () => {
     ['minIncome', 'Minimum yearly income', 'money', true],
     ['shariah', 'Shariah-compliant', 'yesNo', true],
   ]);
-  // The conditions count whenever they are known or not: no rule may hide them.
+  // No detail may be hidden as 'Does not apply', least of all the conditions.
   expect(loans.details.filter(({ applies }) => applies)).toEqual([]);
   expect(loans.filters).toEqual([
     { key: 'amount', label: 'Amount you want to borrow (RM)', detail: 'amountFrom', detailTo: 'amountTo', kind: 'within' },

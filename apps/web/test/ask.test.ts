@@ -122,6 +122,18 @@ test('a source without a page here is left out, and alone it cannot back an answ
   expect((await ask()).reply).toEqual({ question: QUESTION, answer: null, sources: [] });
 });
 
+// The API knows loans before the website lists them: a link to them would end at "not found".
+test('a loan source gets no link while loans are not listed here', async () => {
+  answer(result('ANSWERED', {
+    answer: 'Yes.',
+    sources: [
+      { kind: 'PRODUCT_LIST', category: 'loans', slug: null, title: 'All personal loans' },
+      { kind: 'PRODUCT', category: 'loans', slug: 'made-up-loan', title: 'Made-up Loan' },
+    ],
+  }));
+  expect((await ask()).reply).toEqual({ question: QUESTION, answer: null, sources: [] });
+});
+
 test('the form sends nothing but the question', () => {
   const page = renderToStaticMarkup(createElement(AskForm));
   expect(page).toContain('name="question"');

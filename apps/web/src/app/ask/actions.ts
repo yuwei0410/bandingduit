@@ -1,6 +1,6 @@
 'use server';
 
-import { categoryBySlug } from '@bandingduit/catalogue';
+import { CATEGORIES } from '@bandingduit/catalogue';
 import { headers } from 'next/headers';
 import { changeOnce, NothingSentError, SignedOutError } from '@/lib/ask-api';
 import { type AskState, readForm, withProblems } from '@/lib/form-state';
@@ -38,7 +38,8 @@ function explain(error: unknown): string {
 /** The page a source is about. None, when this website has no page for it. */
 function linkTo({ kind, category, slug, title }: Source): { href: string; title: string }[] {
   if (kind === 'GUIDE') return [{ href: `/guides/${slug}`, title }];
-  const known = categoryBySlug(category ?? '');
+  // Listed categories only: one that is merely described, for the API, has no pages yet.
+  const known = CATEGORIES.find(({ slug }) => slug === category);
   if (known && kind === 'PRODUCT_LIST') return [{ href: `/${known.slug}`, title }];
   if (known && kind === 'PRODUCT' && slug) return [{ href: `/${known.slug}/${slug}`, title }];
   return []; // such as a kind or category that a newer API knows and this website does not
