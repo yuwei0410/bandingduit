@@ -6,7 +6,7 @@ export type Details = Record<string, Value>;
 export interface Detail {
   key: string;
   label: string;
-  kind: 'money' | 'rate' | 'yesNo' | 'text' | 'choice';
+  kind: 'money' | 'rate' | 'months' | 'yesNo' | 'text' | 'choice';
   /** What a choice may be. */
   options?: string[];
   hint?: string;
@@ -24,8 +24,13 @@ export interface Filter {
   key: string;
   label: string;
   detail: string;
-  /** Up to the amount that the visitor types, more than nothing, yes, or the option that they chose. */
-  kind: 'atMostTyped' | 'aboveZero' | 'yes' | 'oneOf';
+  /** For `within`: the detail that holds the highest, where `detail` holds the lowest. */
+  detailTo?: string;
+  /**
+   * Up to the amount that the visitor types, more than nothing, yes, the option that they chose, or
+   * from `detail` to `detailTo` with the typed number between them. For months, they type years.
+   */
+  kind: 'atMostTyped' | 'aboveZero' | 'yes' | 'oneOf' | 'within';
 }
 
 export interface Category {

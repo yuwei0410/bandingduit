@@ -4,11 +4,18 @@ export const UNKNOWN = 'Check with provider';
 const DOES_NOT_APPLY = 'Does not apply';
 const HIGHEST_AMOUNT = 1_000_000_000; // sen
 const HIGHEST_RATE = 10_000; // basis points
+const LONGEST_TIME = 600; // months
 const LONGEST_TEXT = 160;
 
 /** Sen as "RM 36,000" or "RM 2.50". */
 export const showMoney = (sen: number): string =>
   `RM ${(sen / 100).toLocaleString('en-MY', { minimumFractionDigits: sen % 100 === 0 ? 0 : 2 })}`;
+
+const count = (number: number, unit: string) => `${number} ${unit}${number === 1 ? '' : 's'}`;
+
+/** Months as "6 months", or as "2 years" when they make whole years. */
+const showMonths = (months: number): string =>
+  months % 12 === 0 ? count(months / 12, 'year') : count(months, 'month');
 
 /** A detail in words. What nobody knows never looks like zero. */
 export function show(detail: Detail, details: Details): string {
@@ -18,6 +25,7 @@ export function show(detail: Detail, details: Details): string {
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value === 'string') return value;
   if (value === 0 && detail.zero) return detail.zero;
+  if (detail.kind === 'months') return showMonths(value);
   const amount = detail.kind === 'money' ? showMoney(value) : `${value / 100}%`;
   return detail.upTo ? `Up to ${amount}` : amount;
 }
@@ -26,7 +34,8 @@ export function show(detail: Detail, details: Details): string {
 export function typed(detail: Detail, value: Value): string {
   if (value === null) return '';
   if (typeof value === 'boolean') return value ? 'yes' : 'no';
-  return typeof value === 'string' ? value : String(value / 100);
+  if (typeof value === 'string') return value;
+  return String(detail.kind === 'months' ? value : value / 100);
 }
 
 /** "4.35" becomes 435, from its digits, because multiplying 4.35 by 100 is not exact. */
@@ -43,9 +52,16 @@ const withoutCommas = (text: string) =>
 export const readAmount = (text: string): number | undefined =>
   hundredths(text.replace(/rm|,|\s/gi, ''));
 
+/** Years that a visitor typed, such as "2.5", in months. A comma is refused: "2,5" is not 25. */
+export function readYears(text: string): number | undefined {
+  const years = hundredths(text.trim());
+  return years === undefined ? undefined : (years * 12) / 100;
+}
+
 const PROBLEMS: Record<Detail['kind'], string> = {
   money: 'Enter an amount from 0 to 10,000,000, with at most 2 decimals, or leave it empty.',
   rate: 'Enter a number from 0 to 100, with at most 2 decimals, or leave it empty.',
+  months: `Enter a whole number of months from 1 to ${LONGEST_TIME}, or leave it empty.`,
   yesNo: 'Choose Yes, No or Not known.',
   text: `Please use ${LONGEST_TEXT} characters or fewer.`,
   choice: 'Choose one of the options, or Not known.',
@@ -57,6 +73,10 @@ function read({ kind, options }: Detail, text: string): Value | undefined {
   if (kind === 'choice') return options?.includes(text) ? text : undefined;
   if (kind === 'text') return text.length <= LONGEST_TEXT ? text : undefined;
   if (kind === 'yesNo') return text === 'yes' || (text === 'no' ? false : undefined);
+  if (kind === 'months') {
+    const months = /^\d+$/.test(text) ? Number(text) : 0;
+    return months >= 1 && months <= LONGEST_TIME ? months : undefined;
+  }
   const number = kind === 'money' ? text.replace(/^rm\s*/i, '') : text.replace(/\s*%$/, '');
   const value = hundredths(withoutCommas(number));
   const highest = kind === 'money' ? HIGHEST_AMOUNT : HIGHEST_RATE;

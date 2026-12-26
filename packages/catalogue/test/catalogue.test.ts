@@ -6,12 +6,14 @@ import {
 const cards = categoryBySlug('cards')!;
 const savings = categoryBySlug('savings')!;
 const investments = categoryBySlug('investments')!;
+const loans = categoryBySlug('loans')!;
 const shown = (key: string, details: Details, category = cards) =>
   show(category.details.find((detail) => detail.key === key)!, details);
 
 test('each category has its own address and complete filters', () => {
-  expect(new Set(CATEGORIES.map(({ slug }) => slug)).size).toBe(CATEGORIES.length);
-  for (const { details, filters, orderForAi } of CATEGORIES) {
+  const described = [...CATEGORIES, loans];
+  expect(new Set(described.map(({ slug }) => slug)).size).toBe(described.length);
+  for (const { details, filters, orderForAi } of described) {
     const keys = details.map(({ key }) => key);
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys).toEqual(expect.arrayContaining([orderForAi, ...filters.map(({ detail }) => detail)]));
@@ -21,6 +23,11 @@ test('each category has its own address and complete filters', () => {
     for (const filter of filters.filter(({ kind }) => kind === 'oneOf')) {
       expect(details.find(({ key }) => key === filter.detail)?.kind, filter.key).toBe('choice');
     }
+    for (const filter of filters.filter(({ kind }) => kind === 'within')) {
+      const kindOf = (wanted?: string) => details.find(({ key }) => key === wanted)?.kind;
+      expect(kindOf(filter.detailTo), filter.key).toBeDefined();
+      expect(kindOf(filter.detailTo), filter.key).toBe(kindOf(filter.detail));
+    }
   }
   expect(categoryBySlug('nope')).toBeUndefined();
 });
@@ -28,6 +35,104 @@ test('each category has its own address and complete filters', () => {
 test('cards, savings accounts and investments are listed, in that order', () => {
   expect(CATEGORIES.map(({ slug }) => slug)).toEqual(['cards', 'savings', 'investments']);
   for (const category of CATEGORIES) expect(categoryBySlug(category.slug)).toBe(category);
+});
+
+test('personal loans are described, but not listed yet', () => {
+  expect(loans).toMatchObject({
+    slug: 'loans', name: 'Personal loans', one: 'loan', many: 'loans', orderForAi: 'rateFrom',
+  });
+  expect(CATEGORIES).not.toContain(loans);
+});
+
+test('loans are compared on these details and filters', () => {
+  expect(loans.details.map(({ key, label, kind, inList }) => [key, label, kind, inList])).toEqual([
+    ['rateFrom', 'Effective rate a year, from', 'rate', true],
+    ['rateTo', 'Effective rate a year, up to', 'rate', true],
+    ['rateOn', 'Conditions for these rates', 'text', true],
+    ['amountFrom', 'Smallest loan', 'money', false],
+    ['amountTo', 'Largest loan', 'money', true],
+    ['monthsFrom', 'Shortest repayment time', 'months', false],
+    ['monthsTo', 'Longest repayment time', 'months', true],
+    ['minIncome', 'Minimum yearly income', 'money', true],
+    ['shariah', 'Shariah-compliant', 'yesNo', true],
+  ]);
+  // The conditions count whenever they are known or not: no rule may hide them.
+  expect(loans.details.filter(({ applies }) => applies)).toEqual([]);
+  expect(loans.filters).toEqual([
+    { key: 'amount', label: 'Amount you want to borrow (RM)', detail: 'amountFrom', detailTo: 'amountTo', kind: 'within' },
+    { key: 'years', label: 'Years to repay', detail: 'monthsFrom', detailTo: 'monthsTo', kind: 'within' },
+    { key: 'income', label: 'Your yearly income (RM)', detail: 'minIncome', kind: 'atMostTyped' },
+  ]);
+});
+
+test.each([
+  [1, '1 month'], [6, '6 months'], [12, '1 year'], [18, '18 months'], [24, '2 years'], [60, '5 years'],
+  [null, 'Check with provider'],
+])('loans: a repayment time of %s months is shown as %s', (months, text) => {
+  expect(shown('monthsTo', { monthsTo: months }, loans)).toBe(text);
+});
+
+test.each([['1', 1], ['6', 6], ['12', 12], [' 60 ', 60], ['600', 600], ['', null]])(
+  'loans: %j months are read as %s and typed back', (text, months) => {
+    const { details, problems } = readDetails(loans, { monthsFrom: text });
+    expect(problems).toEqual([]);
+    expect(details.monthsFrom).toBe(months);
+    expect(typed(loans.details.find(({ key }) => key === 'monthsFrom')!, details.monthsFrom)).toBe(text.trim());
+  },
+);
+
+test.each(['0', '601', '2.5', '-6', '1e2', 'six', '6 months', '1,0'])('loans: %j is not a number of months', (text) => {
+  const { details, problems } = readDetails(loans, { monthsTo: text });
+  expect(problems).toEqual([
+    { field: 'monthsTo', message: 'Enter a whole number of months from 1 to 600, or leave it empty.' },
+  ]);
+  expect(details.monthsTo).toBeNull();
+});
+
+/** Loans with these two ends of an amount or a time, and which of them the typed text keeps. */
+const kept = (filter: 'amount' | 'years', ends: [number | null, number | null][], text: string) => {
+  const [from, to] = filter === 'amount' ? ['amountFrom', 'amountTo'] : ['monthsFrom', 'monthsTo'];
+  const all = ends.map(([low, high]) => ({ details: { [from]: low, [to]: high } }));
+  return filterProducts(loans, all, { [filter]: text }).map((loan) => all.indexOf(loan));
+};
+
+// RM 5,000 to RM 100,000, then the same with the top, the bottom and both unknown.
+const AMOUNTS: [number | null, number | null][] =
+  [[500_000, 10_000_000], [500_000, null], [null, 10_000_000], [null, null]];
+
+test.each([
+  ['4,999.99', [2, 3]], ['5000', [0, 1, 2, 3]], ['RM 50,000', [0, 1, 2, 3]], ['100,000', [0, 1, 2, 3]],
+  ['100000.01', [1, 3]], ['0', [2, 3]], ['', [0, 1, 2, 3]], ['abc', [0, 1, 2, 3]], ['-5', [0, 1, 2, 3]],
+])('loans: the amount %j keeps what it fits and what is unknown', (text, expected) => {
+  expect(kept('amount', AMOUNTS, text)).toEqual(expected);
+});
+
+// 6 months to 5 years, then the same with the longest, the shortest and both unknown, then 2 years and up.
+const TIMES: [number | null, number | null][] = [[6, 60], [6, null], [null, 60], [null, null], [24, 84]];
+
+test.each([
+  ['0.4', [2, 3]], ['0.5', [0, 1, 2, 3]], [' 0.5 ', [0, 1, 2, 3]], ['2', [0, 1, 2, 3, 4]],
+  ['2.5', [0, 1, 2, 3, 4]], ['5', [0, 1, 2, 3, 4]], ['5.01', [1, 3, 4]], ['7', [1, 3, 4]], ['7.01', [1, 3]],
+])('loans: %j years keep what they fit and what is unknown', (text, expected) => {
+  expect(kept('years', TIMES, text)).toEqual(expected);
+});
+
+// "2,5" must not become 25 years.
+test.each(['', 'abc', '2,5', '-1', '5 years', 'RM 5', '1e1'])('loans: %j years filter nothing', (text) => {
+  expect(kept('years', TIMES, text)).toEqual([0, 1, 2, 3, 4]);
+});
+
+test('loans: your income keeps loans that ask no more than it, and unknown ones', () => {
+  const all = [2400000, null, 6000000].map((minIncome) => ({ details: { minIncome } }));
+  expect(filterProducts(loans, all, { income: '24,000' })).toEqual([all[0], all[1]]);
+});
+
+test('loans: every filter must fit at the same time', () => {
+  const all = [
+    { details: { amountFrom: 500_000, amountTo: 1_000_000, monthsFrom: 6, monthsTo: 12 } },
+    { details: { amountFrom: 500_000, amountTo: 1_000_000, monthsFrom: 24, monthsTo: 60 } },
+  ];
+  expect(filterProducts(loans, all, { amount: '6000', years: '3' })).toEqual([all[1]]);
 });
 
 test('investments are compared as providers, with two details kept off the list', () => {

@@ -1,5 +1,5 @@
 import type { Category, Details, Filter } from './types';
-import { readAmount } from './values';
+import { readAmount, readYears } from './values';
 
 /** What a visitor chose, by filter key: a typed amount or option, or whether a box is ticked. */
 export type Chosen = Record<string, string | boolean | undefined>;
@@ -8,6 +8,16 @@ export type Chosen = Record<string, string | boolean | undefined>;
 export const optionsOf = (category: Category, filter: Filter): string[] =>
   category.details.find(({ key }) => key === filter.detail)?.options ?? [];
 
+/** Whether what the visitor typed lies between two figures. An unknown end is not checked. */
+function isWithin(category: Category, { detail, detailTo = '' }: Filter, details: Details, text: string) {
+  const months = category.details.find(({ key }) => key === detail)?.kind === 'months';
+  const wanted = (months ? readYears : readAmount)(text);
+  if (wanted === undefined) return true;
+  const from = details[detail] ?? null;
+  const to = details[detailTo] ?? null;
+  return (from === null || wanted >= Number(from)) && (to === null || wanted <= Number(to));
+}
+
 /** Keeps a product whose figure is unknown: hiding it would say that it does not fit. */
 export function filterProducts<P extends { details: Details }>(
   category: Category,
@@ -15,10 +25,13 @@ export function filterProducts<P extends { details: Details }>(
   chosen: Chosen,
 ): P[] {
   return products.filter(({ details }) =>
-    category.filters.every(({ key, detail, kind }) => {
+    category.filters.every((filter) => {
+      const { key, detail, kind } = filter;
       const choice = chosen[key];
+      if (!choice) return true;
+      if (kind === 'within') return isWithin(category, filter, details, String(choice));
       const value = details[detail] ?? null;
-      if (!choice || value === null) return true;
+      if (value === null) return true;
       if (kind === 'yes') return value === true;
       if (kind === 'aboveZero') return Number(value) > 0;
       if (kind === 'oneOf') return value === choice;

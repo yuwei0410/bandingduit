@@ -71,6 +71,17 @@ Rates as of 25 December 2026. Source: <name of the page, as a link>
   includes medical cover. The insurance pages say so.
 - **Investments, approved by the owner on 26 December 2026:** the Shariah filter is `Shariah portfolio managed
   for you`, and `Shariah options` is shown as a sentence.
+- **Personal loans, approved by the owner on 26 December 2026:**
+  - A new detail, `Conditions for these rates`, is shown wherever the rate is.
+  - Repayment time is stored in months and shown as `2 years` or `6 months`; visitors type years.
+  - The amount and years filters keep a loan when the typed number lies within its range.
+  - RHB is kept with no rate and no shortest time, unless the owner confirms them on RHB's page.
+  - Where pages of one bank disagree, the figure is left empty.
+  - Rates that end on 31 December 2026 are searched again before any part goes live after that date; with
+    nothing newer, they are left empty.
+  - GXBank FlexiCredit is kept, and described as a credit line.
+  - Smallest loan and shortest time appear only on the product page and in the comparison.
+  - The AI gets the loans in order of their lowest effective rate.
 
 **Missing figures.** There are three cases, and the site never mixes them up:
 - A figure, including a real zero such as "No fee".

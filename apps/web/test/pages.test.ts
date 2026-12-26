@@ -22,6 +22,14 @@ test('an address of no known category is not found, without asking the API', asy
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
+// The API knows loans before the website lists them: their pages must not open yet.
+test('a loan has no page yet, even though its category is described', async () => {
+  const params = Promise.resolve({ category: 'loans', slug: 'made-up-loan' });
+  expect(await generateMetadata({ params })).toEqual({});
+  await expect(ProductPage({ params })).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
 test('a product that the API does not have is not found', async () => {
   fetchMock.mockImplementation(async () => Response.json({ data: { product: null } }));
   const params = Promise.resolve({ category: 'cards', slug: 'awan-lite' });
