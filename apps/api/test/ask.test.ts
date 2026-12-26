@@ -7,8 +7,9 @@ import { createAsk } from '../src/ask/ask';
 import { AiError, createAiClient } from '../src/ask/client';
 import { deleteOldUses } from '../src/ask/uses';
 import type { Db } from '../src/db/client';
-import { askUses, cards, passages, products } from '../src/db/schema';
+import { askUses, passages, products } from '../src/db/schema';
 import { seed } from '../src/db/seed';
+import { seedProducts } from '../src/db/seed-products';
 import { createApp } from '../src/server';
 import { FakeAi } from './ai';
 import { listen, resetTestDb, type TestApi } from './helpers';
@@ -60,58 +61,42 @@ const DAY_LIMIT =
   refused('', 'The Ask box has answered enough questions for today. Please try again tomorrow.');
 
 test('an answer comes with its sources', async () => {
-  // The card table, and every other passage it was given.
+  // The tables of both categories, and every other passage it was given.
   ai.reply = async ({ passages: given }) =>
     ({ answer: 'Yes.', sources: given.map((_, position) => position) });
   const ask = await start();
   const { status, answer, sources, problems } =
     await ask('How is interest worked out when I pay only part of the bill?');
   expect({ status, answer, problems }).toEqual({ status: 'ANSWERED', answer: 'Yes.', problems: [] });
-  expect(sources[0]).toEqual({ kind: 'CARD_LIST', slug: null, title: 'All cards' });
+  expect(sources[0]).toEqual({ kind: 'PRODUCT_LIST', slug: null, title: 'All credit cards' });
   expect(sources).toContainEqual({
     kind: 'GUIDE', slug: 'how-credit-card-interest-works', title: 'How credit card interest works',
   });
   // Several passages of one guide were used, but each source is named once.
-  expect(ai.asked[0].passages).toHaveLength(7);
+  expect(ai.asked[0].passages).toHaveLength(8);
   expect(new Set(sources.map((source) => JSON.stringify(source))).size).toBe(sources.length);
-  expect(sources.length).toBeLessThan(7);
+  expect(sources.length).toBeLessThan(8);
 });
 
-test('a card is named as a source', async () => {
-  ai.reply = async () => ({ answer: 'Yes.', sources: [1, 99] });
-  const { sources } = await (await start())('Rimba Fuel petrol roadside assistance');
-  expect(sources).toEqual([{ kind: 'CARD', slug: 'rimba-fuel', title: 'Rimba Fuel' }]);
-});
-
-test('the AI always receives the table of all cards', async () => {
+test('the AI always receives the table of every category', async () => {
   await (await start())('Something completely different');
   const [{ question, passages: given }] = ai.asked;
   expect(question).toBe('Something completely different');
-  expect(given[0].title).toBe('All cards');
-  expect(given[0].text.split('\n')).toHaveLength(12);
+  expect(given.slice(0, 2).map(({ title }) => title)).toEqual(['All credit cards', 'All savings accounts']);
+  for (const [position, category] of ['cards', 'savings'].entries()) {
+    expect(given[position].text.split('\n'))
+      .toHaveLength(seedProducts.filter((product) => product.category === category).length);
+  }
 });
 
-test('a card edited or hidden a moment ago counts at once', async () => {
-  const ask = await start();
-  await ask('Awan Lite and Rimba Fuel');
-  expect(JSON.stringify(ai.asked[0])).toContain('Awan Lite');
-  await db.update(cards).set({ visible: false }).where(eq(cards.slug, 'awan-lite'));
-  await db.update(cards).set({ annualFeeRm: 987 }).where(eq(cards.slug, 'rimba-fuel'));
-  await ask('Awan Lite and Rimba Fuel');
-  const given = ai.asked[1].passages;
-  expect(JSON.stringify(given)).not.toContain('Awan Lite');
-  expect(given[0].text).toContain('Rimba Fuel: Rimba Demo Bank, annual fee RM 987');
-  expect(given.find(({ title }) => title === 'Rimba Fuel')?.text).toContain('RM 987');
-});
-
-/** Asks as the new website does, about made-up products. */
-async function startNew() {
+/** Asks about made-up products. */
+async function startMadeUp() {
   await db.delete(products);
   await seedMadeUp(db);
   const api = await listen(createApp(db, admin, undefined, ai));
   apis.push(api);
   return async (question = QUESTION) => {
-    const { data, errors } = await api.ask(`mutation ($question: String!) { r: ask(question: $question, products: true) {
+    const { data, errors } = await api.ask(`mutation ($question: String!) { r: ask(question: $question) {
       status answer sources { kind category slug title } } }`, await visitorPass(), { question });
     expect(errors).toBeUndefined();
     return data.r as { status: string; answer: string | null; sources: object[] };
@@ -119,7 +104,7 @@ async function startNew() {
 }
 
 test('sources name the product and its category', async () => {
-  const ask = await startNew();
+  const ask = await startMadeUp();
   // The tables of both categories come first, then the closest passage.
   ai.reply = async () => ({ answer: 'Yes.', sources: [0, 2, 99] });
   expect(await ask('Rimba Fuel petrol roadside assistance')).toEqual({
@@ -137,7 +122,7 @@ test('sources name the product and its category', async () => {
 });
 
 test('the AI receives the table of savings accounts, and its source names that list', async () => {
-  const ask = await startNew();
+  const ask = await startMadeUp();
   await db.insert(products).values({
     category: 'savings', slug: 'made-up-saver', name: 'Made-up Saver', provider: 'Ombak Demo Bank',
     summary: 'Invented for a test.', benefits: ['Savings pots'],
@@ -157,46 +142,49 @@ test('the AI receives the table of savings accounts, and its source names that l
   expect(cardList.text).not.toContain('Made-up Saver');
 });
 
-test('both websites can ask in turn without indexing anything twice', async () => {
-  const askNew = await startNew();
-  const askOld = await start();
-  await db.delete(cards).where(eq(cards.slug, 'awan-lite')); // so that each knows a card the other does not
-  await askOld('Ombak Mystery and Awan Lite');
-  await askNew('Ombak Mystery and Awan Lite');
-  const calls = ai.indexed.length;
-  await askOld('Ombak Mystery and Awan Lite');
-  await askNew('Ombak Mystery and Awan Lite');
-  expect(ai.indexed).toHaveLength(calls);
-  expect(ai.indexed.flat().filter(({ kind }) => kind === 'guide')).toHaveLength(5);
-  const [, , old, fresh] = ai.asked.map(({ passages: given }) => JSON.stringify(given));
-  expect(old).not.toMatch(/Ombak Mystery|Awan Lite/);
-  expect(fresh).toContain('Ombak Mystery');
-  expect(fresh).toContain('Awan Lite');
+test('the live website may still say that it asks about products, and nothing changes', async () => {
+  const api = await listen(createApp(db, admin, undefined, ai));
+  apis.push(api);
+  for (const argument of ['', ', products: true', ', products: false']) {
+    const { data, errors } = await api.ask(
+      `mutation ($question: String!) { r: ask(question: $question${argument}) { status } }`,
+      await visitorPass(), { question: QUESTION });
+    expect(errors).toBeUndefined();
+    expect(data.r).toEqual({ status: 'ANSWERED' });
+  }
+  const [first, ...others] = ai.asked.map(({ passages: given }) => given);
+  expect(first[0].title).toBe('All credit cards');
+  expect(others).toEqual([first, first]);
 });
 
 test('a product hidden or edited a moment ago counts at once', async () => {
-  const ask = await startNew();
+  const ask = await startMadeUp();
   await ask('Awan Lite and Rimba Fuel');
   expect(JSON.stringify(ai.asked[0])).toContain('Awan Lite');
   await db.update(products).set({ visible: false }).where(eq(products.slug, 'awan-lite'));
-  await db.update(products).set({ summary: 'Now with free umbrellas.' }).where(eq(products.slug, 'rimba-fuel'));
+  const { details } = madeUpProducts.find(({ slug }) => slug === 'rimba-fuel')!;
+  await db.update(products).set({ summary: 'Now with free umbrellas.', details: { ...details, annualFee: 98_700 } })
+    .where(eq(products.slug, 'rimba-fuel'));
   await ask('Awan Lite and Rimba Fuel');
   const given = ai.asked[1].passages;
   expect(JSON.stringify(given)).not.toContain('Awan Lite');
-  expect(given.find(({ title }) => title === 'Rimba Fuel')?.text).toContain('free umbrellas');
+  expect(given[0].text).toMatch(/Rimba Fuel from Rimba Demo Bank\. Annual fee: RM 987\./);
+  const passage = given.find(({ title }) => title === 'Rimba Fuel')?.text;
+  expect(passage).toContain('free umbrellas');
+  expect(passage).toContain('RM 987');
 });
 
-test('a passage left by an overlapping question about a hidden card is not used', async () => {
-  const ask = await start();
-  await ask();
+test('a passage left by an overlapping question about a hidden product is not used', async () => {
+  const ask = await startMadeUp();
+  await ask('Awan Lite');
   const [old] = await db.select().from(passages).where(eq(passages.slug, 'awan-lite'));
-  await db.update(cards).set({ visible: false }).where(eq(cards.slug, 'awan-lite'));
-  // Another question, which read the card before it was hidden, saves it only now.
+  await db.update(products).set({ visible: false }).where(eq(products.slug, 'awan-lite'));
+  // Another question, which read the product before it was hidden, saves it only now.
   ai.questionVector = async () => {
     await db.insert(passages).values(old);
     return old.embedding;
   };
-  await ask();
+  await ask('Awan Lite');
   expect(JSON.stringify(ai.asked[1].passages)).not.toContain('Awan Lite');
 });
 

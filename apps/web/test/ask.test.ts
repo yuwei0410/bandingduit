@@ -55,7 +55,6 @@ const sent = () => api.mock.calls
 async function ask(question = QUESTION) {
   const form = new FormData();
   form.set('question', question);
-  form.set('products', 'yes');
   let done = false;
   const settled = askQuestion(NO_STATE, form).finally(() => (done = true));
   // Signing takes real time and waiting for the API takes pretended time, so let both pass.
@@ -66,7 +65,7 @@ async function ask(question = QUESTION) {
   return settled;
 }
 const says = (message: string, problems: Record<string, string> = {}) =>
-  ({ values: { question: QUESTION, products: 'yes' }, problems, message });
+  ({ values: { question: QUESTION }, problems, message });
 
 test('an answer links to its sources', async () => {
   answer(result('ANSWERED', {
@@ -100,7 +99,7 @@ test('an answer links to its sources', async () => {
   expect(api.mock.calls[0][1]).toMatchObject({ cache: 'no-store' });
 });
 
-// Sources that this website has no page for: from a newer API, or from the first version.
+// Sources that this website has no page for: from a newer API, or an older one.
 const NOWHERE = [
   { kind: 'SOMETHING_NEW', category: 'cards', slug: 'x', title: 'Unknown kind' },
   { kind: 'CARD', category: null, slug: 'rimba-fuel', title: 'Old card' },
@@ -121,21 +120,10 @@ test('a source without a page here is left out, and alone it cannot back an answ
   expect((await ask()).reply).toEqual({ question: QUESTION, answer: null, sources: [] });
 });
 
-test('a page of the old website, still open in a tab, is asked to reload and nothing is sent', async () => {
-  answer(result('ANSWERED'));
-  const form = new FormData();
-  form.set('question', QUESTION);
-  expect(await askQuestion(NO_STATE, form)).toEqual({
-    values: { question: QUESTION },
-    problems: {},
-    message: 'This page is out of date. Please reload it, then ask again.',
-  });
-  expect(api).not.toHaveBeenCalled();
-});
-
-test('the form says that it is the current one', () => {
-  expect(renderToStaticMarkup(createElement(AskForm)))
-    .toContain('<input type="hidden" name="products" value="yes"/>');
+test('the form sends nothing but the question', () => {
+  const page = renderToStaticMarkup(createElement(AskForm));
+  expect(page).toContain('name="question"');
+  expect(page).not.toContain('type="hidden"');
 });
 
 test('the reply names what was searched when nothing was found', () => {

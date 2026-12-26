@@ -1,7 +1,7 @@
 import { categoryBySlug } from '@bandingduit/catalogue';
 import { expect, test } from 'vitest';
-import { seedCards } from '../src/db/seed-data';
 import { seedProducts } from '../src/db/seed-products';
+import { madeUpCards } from './made-up';
 
 test.each(seedProducts)('$slug can be shown', (product) => {
   const category = categoryBySlug(product.category)!;
@@ -26,7 +26,7 @@ test.each(seedProducts)('$slug can be shown', (product) => {
 });
 
 test('web names are unique, and none belongs to a made-up card', () => {
-  const slugs = [...seedProducts, ...seedCards].map(({ slug }) => slug);
+  const slugs = [...seedProducts, ...madeUpCards].map(({ slug }) => slug);
   expect(new Set(slugs).size).toBe(slugs.length);
 });
 

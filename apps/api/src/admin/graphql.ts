@@ -1,7 +1,7 @@
 import { requireOwner, requireReader, type Viewer } from '../auth';
 import type { Db } from '../db/client';
-import { listBanks, selectCards, selectGuides } from '../repo';
-import { saveCard, saveGuide } from './repo';
+import { selectGuides } from '../repo';
+import { saveGuide } from './repo';
 
 export const adminTypeDefs = /* GraphQL */ `
   enum Role {
@@ -15,11 +15,6 @@ export const adminTypeDefs = /* GraphQL */ `
     login: String
   }
 
-  type AdminCard {
-    card: Card!
-    visible: Boolean!
-  }
-
   type AdminGuide {
     guide: Guide!
     visible: Boolean!
@@ -27,25 +22,8 @@ export const adminTypeDefs = /* GraphQL */ `
 
   extend type Query {
     viewer: Viewer!
-    banks: [Bank!]!
-    adminCards: [AdminCard!]!
-    adminCard(slug: String!): AdminCard
     adminGuides: [AdminGuide!]!
     adminGuide(slug: String!): AdminGuide
-  }
-
-  # Amounts are Float so that a mistake such as 1.5 is explained instead of refused outright.
-  input CardInput {
-    name: String!
-    bankSlug: String!
-    annualFeeRm: Float!
-    cashbackPercent: Float!
-    hasTravelPerks: Boolean!
-    minAnnualIncomeRm: Float!
-    interestRatePercent: Float!
-    summary: String!
-    perks: [String!]!
-    visible: Boolean!
   }
 
   input GuideInput {
@@ -67,8 +45,6 @@ export const adminTypeDefs = /* GraphQL */ `
   }
 
   type Mutation {
-    createCard(input: CardInput!): SaveResult!
-    updateCard(slug: String!, input: CardInput!): SaveResult!
     createGuide(input: GuideInput!): SaveResult!
     updateGuide(slug: String!, input: GuideInput!): SaveResult!
   }
@@ -98,17 +74,11 @@ type WithInput = { input: unknown };
 export const adminResolvers = (db: Db) => ({
   Query: {
     viewer: (_: unknown, _args: unknown, { viewer }: Context) => viewer,
-    banks: forReaders(() => listBanks(db)),
-    adminCards: forReaders(() => selectCards(db, { hiddenToo: true })),
-    adminCard: forReaders(async ({ slug }: BySlug) =>
-      (await selectCards(db, { slug, hiddenToo: true }))[0]),
     adminGuides: forReaders(() => selectGuides(db, { hiddenToo: true })),
     adminGuide: forReaders(async ({ slug }: BySlug) =>
       (await selectGuides(db, { slug, hiddenToo: true }))[0]),
   },
   Mutation: {
-    createCard: forOwner(({ input }: WithInput) => saveCard(db, null, input)),
-    updateCard: forOwner(({ slug, input }: BySlug & WithInput) => saveCard(db, slug, input)),
     createGuide: forOwner(({ input }: WithInput) => saveGuide(db, null, input)),
     updateGuide: forOwner(({ slug, input }: BySlug & WithInput) => saveGuide(db, slug, input)),
   },

@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Db } from '../src/db/client';
-import { callbackRequests, cards, contactReveals, products } from '../src/db/schema';
+import { callbackRequests, contactReveals, products } from '../src/db/schema';
 import { seed } from '../src/db/seed';
+import { seedProducts } from '../src/db/seed-products';
 import { createApp } from '../src/server';
 import { listen, resetTestDb, type TestApi } from './helpers';
 import { admin, demoSession, ownerSession, strangerSession, visitorPass } from './session';
@@ -25,16 +26,18 @@ afterEach(async () => {
 });
 
 const LIST = `{ callbackRequests {
-  id name maskedPhone maskedEmail cardName createdAt announced reveals { login at } } }`;
+  id name maskedPhone maskedEmail productName createdAt announced reveals { login at } } }`;
 const REVEAL = 'mutation ($id: ID!) { revealContact(id: $id) { phone email } }';
 const DAY = 24 * 60 * 60 * 1000;
+
+const productId = async (slug = 'maybank-2-gold') =>
+  (await db.select().from(products).where(eq(products.slug, slug)))[0].id;
 
 /** Puts a request in the database as if it was sent some days ago. */
 async function add(name = 'Real Visitor', daysAgo = 0): Promise<string> {
   const id = randomUUID();
-  const [{ id: cardId }] = await db.select().from(cards).where(sql`slug = 'awan-lite'`);
   await db.insert(callbackRequests).values({
-    id, name, phone: '0123456789', email: 'visitor@example.com', cardId, visitor: 'v',
+    id, name, phone: '0123456789', email: 'visitor@example.com', productId: await productId(), visitor: 'v',
     attempt: 1, createdAt: new Date(Date.now() - daysAgo * DAY),
   });
   return id;
@@ -46,7 +49,7 @@ interface Listed {
   name: string;
   maskedPhone: string;
   maskedEmail: string;
-  cardName: string;
+  productName: string;
   createdAt: string;
   announced: boolean;
   reveals: { login: string; at: string }[];
@@ -63,47 +66,39 @@ test('the owner sees requests masked, newest first', async () => {
     { id: newer, name: 'Newer' },
     {
       id: older, name: 'Older', maskedPhone: '01X-XXX 6789', maskedEmail: 'v***@example.com',
-      cardName: 'Awan Lite', announced: false, reveals: [],
+      productName: 'Maybank 2 Gold', announced: false, reveals: [],
     },
   ]);
   expect(Date.now() - Date.parse(requests[0].createdAt)).toBeGreaterThan(DAY - 1);
   expect(JSON.stringify(answer)).not.toMatch(/0123456789|012-345|visitor@/);
 });
 
-test('requests about a product and about a card are both listed and revealed', async () => {
-  const card = await add('Card only', 1); // as the old API saves them during the switch
-  const [{ id: productId }] = await db.select().from(products).where(sql`slug = 'hlb-wise'`);
-  const product = await add('Product', 0);
-  await db.update(callbackRequests).set({ productId, cardId: null }).where(sql`id = ${product}`);
+test('requests about hidden products are still listed and revealed', async () => {
+  const older = await add('Older', 1);
+  const newer = await add('Newer', 0);
+  await db.update(callbackRequests).set({ productId: await productId('hlb-wise') }).where(eq(callbackRequests.id, newer));
   // Hiding a product must not lose the requests about it.
   await db.update(products).set({ visible: false });
-  const { data } = await api.ask('{ callbackRequests { id productName cardName } }', await ownerSession());
+  const { data } = await api.ask('{ callbackRequests { id productName } }', await ownerSession());
   expect(data.callbackRequests).toEqual([
-    { id: product, productName: 'HLB WISE', cardName: 'HLB WISE' },
-    { id: card, productName: 'Awan Lite', cardName: 'Awan Lite' },
+    { id: newer, productName: 'HLB WISE' },
+    { id: older, productName: 'Maybank 2 Gold' },
   ]);
-  for (const id of [product, card]) {
+  for (const id of [newer, older]) {
     expect((await reveal(id)).data.revealContact).toMatchObject({ email: 'visitor@example.com' });
   }
-  const samples = await api.ask('{ callbackRequests { productName cardName } }', await demoSession());
-  expect(samples.data.callbackRequests[0])
-    .toEqual({ productName: 'Maybank 2 Gold', cardName: 'Maybank 2 Gold' });
 });
 
-test('the name is that of the card when the request has one', async () => {
-  // The old website still renames cards, and the old API changes only the card of a request.
-  const id = await add();
-  const [{ id: productId }] = await db.select().from(products).where(sql`slug = 'hlb-wise'`);
-  await db.update(callbackRequests).set({ productId }).where(sql`id = ${id}`);
-  await db.update(cards).set({ name: 'Awan Renamed' }).where(sql`slug = 'awan-lite'`);
-  const { data } = await api.ask('{ callbackRequests { productName } }', await ownerSession());
-  expect(data.callbackRequests).toEqual([{ productName: 'Awan Renamed' }]);
+test('a renamed product is listed by its new name', async () => {
+  await add();
+  await db.update(products).set({ name: 'Renamed' }).where(eq(products.slug, 'maybank-2-gold'));
+  expect(await list()).toMatchObject([{ productName: 'Renamed' }]);
 });
 
 test('the list stops at the newest 100', async () => {
-  const [{ id: cardId }] = await db.select().from(cards).limit(1);
+  const product = await productId();
   await db.insert(callbackRequests).values(Array.from({ length: 101 }, (_, i) => ({
-    id: randomUUID(), name: `Number ${i}`, phone: '0123456789', email: 'v@example.com', cardId,
+    id: randomUUID(), name: `Number ${i}`, phone: '0123456789', email: 'v@example.com', productId: product,
     visitor: 'v', attempt: 1, createdAt: new Date(Date.now() - i * 60_000),
   })));
   const names = (await list()).map(({ name }) => name);
@@ -117,8 +112,9 @@ test('the demo sees 3 masked samples and nothing of a visitor', async () => {
   const samples = await list(await demoSession());
   expect(samples.map(({ name }) => name)).toEqual(['Aisyah Demo', 'Wei Ming Demo', 'Kavitha Demo']);
   // The samples name real products.
-  expect(samples.map(({ cardName }) => cardName))
-    .toEqual(['Maybank 2 Gold', 'PB Quantum Visa', 'CIMB Travel Platinum']);
+  const names = samples.map(({ productName }) => productName);
+  expect(names).toEqual(['Maybank 2 Gold', 'PB Quantum Visa', 'CIMB Travel Platinum']);
+  for (const name of names) expect(seedProducts.map((product) => product.name)).toContain(name);
   for (const sample of samples) {
     expect(sample.maskedPhone).toMatch(/^01X-XXXX? \d{4}$/);
     expect(sample.maskedEmail).toMatch(/^[a-z]\*{3}@example\.com$/);

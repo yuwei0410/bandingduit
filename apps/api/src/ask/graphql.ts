@@ -20,8 +20,6 @@ export const askTypeDefs = /* GraphQL */ `
     PRODUCT
     PRODUCT_LIST
     GUIDE
-    CARD
-    CARD_LIST
   }
 
   type AskSource {
@@ -43,9 +41,9 @@ export const askTypeDefs = /* GraphQL */ `
   extend type Mutation {
     """
     Answers from this site only. It counts against a limit, so send it once.
-    Without products it uses the made-up cards, for the first version of the website.
+    products changes nothing: it is accepted because the website sends it.
     """
-    ask(question: String!, products: Boolean = false): AskResult!
+    ask(question: String!, products: Boolean): AskResult!
   }
 `;
 
@@ -53,9 +51,9 @@ export const askResolvers = (db: Db, ai?: AiClient) => {
   const ask = createAsk(db, ai);
   return {
     Mutation: {
-      ask: (_: unknown, { question, products }: { question: string; products?: boolean | null }, { visitor }: Context) => {
+      ask: (_: unknown, { question }: { question: string }, { visitor }: Context) => {
         requireVisitor(visitor);
-        return ask(visitor, question, products ?? false);
+        return ask(visitor, question);
       },
     },
   };

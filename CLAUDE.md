@@ -33,7 +33,8 @@ The owner relies on tests rather than reading code. Explain changes, choices and
 - The website build fetches from the API, so `API_URL` must point to a running one.
 - Each category (its details, how they are read and shown, its filters) is described in `packages/catalogue`.
 - Rates are stored in basis points (100 = 1%), money in sen (100 = RM 1).
-- `seed-data.ts` holds the guides and the old made-up cards; real products are in `seed-products.ts`.
+- `seed-data.ts` holds the guides; real products are in `seed-products.ts`. The made-up cards are only in
+  the database, as hidden products, and in `apps/api/test/made-up.ts`.
 - The seed only adds missing rows. Editing either file does not change rows that already exist.
 - After changing `schema.ts`, run `npm run db:generate -w @bandingduit/api` and commit the new SQL.
   Never edit a migration that is already on `main`: it runs by itself when the API starts.

@@ -3,11 +3,10 @@ import { inspect } from 'node:util';
 import { eq, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Db } from '../src/db/client';
-import { callbackRequests, cards, products } from '../src/db/schema';
+import { callbackRequests, products } from '../src/db/schema';
 import { seed } from '../src/db/seed';
 import { createApp } from '../src/server';
 import { listen, resetTestDb, type TestApi } from './helpers';
-import { seedMadeUp } from './made-up';
 import { admin, ownerSession, visitorPass } from './session';
 
 let db: Db;
@@ -30,7 +29,7 @@ const MUTATION = `mutation ($input: CallbackInput!) {
   r: requestCallback(input: $input) { saved problems { field message } } }`;
 const form = (changes: object = {}) => ({
   id: randomUUID(), name: 'Aisyah Test', phone: '012-345 6789', email: 'aisyah@example.com',
-  cardSlug: 'awan-lite', attempt: 1, ...changes,
+  productSlug: 'pb-quantum-visa', attempt: 1, ...changes,
 });
 const ask = async (input: object, visitor = 'visitor-1') =>
   api.ask(MUTATION, await visitorPass(visitor), { input });
@@ -52,10 +51,10 @@ const DAY_LIMIT =
 test('a request is saved', async () => {
   const input = form({ name: '  Aisyah   Test ', email: ' aisyah@example.com ' });
   expect((await ask(input)).data.r).toEqual(SAVED);
-  const [card] = await db.select().from(cards).where(eq(cards.slug, 'awan-lite'));
   expect(await rows()).toEqual([{
     id: input.id, name: 'Aisyah Test', phone: '0123456789', email: 'aisyah@example.com',
-    cardId: card.id, productId: null, visitor: 'visitor-1', attempt: 1, createdAt: expect.any(Date), announcedAt: null,
+    productId: (await product('pb-quantum-visa')).id,
+    visitor: 'visitor-1', attempt: 1, createdAt: expect.any(Date), announcedAt: null,
   }]);
 });
 
@@ -78,14 +77,14 @@ test.each(['', '12345', '03-1234 5678', '+65 9123 4567', '012345678901', 'none']
 
 test('all mistakes are reported at once', async () => {
   const { saved, problems } = await send({
-    name: ' ', phone: '1', email: 'not an address', cardSlug: 'nope',
+    name: ' ', phone: '1', email: 'not an address', productSlug: 'nope',
   });
   expect(saved).toBe(false);
   expect(Object.fromEntries(problems.map(({ field, message }) => [field, message]))).toEqual({
     name: 'Please fill this in.',
     phone: 'Enter a Malaysian mobile number, such as 012-345 6789.',
     email: 'Enter an email address, such as name@example.com.',
-    cardSlug: 'This card is no longer offered. Please choose another.',
+    productSlug: 'This product is no longer offered. Please choose another.',
   });
   expect(await rows()).toEqual([]);
 });
@@ -103,39 +102,17 @@ test('an email address copied with invisible marks is understood', async () => {
   expect((await rows())[0].email).toBe('aisyah@example.com');
 });
 
-test('a hidden card cannot be chosen, and that is said', async () => {
-  expect(await send({ cardSlug: '' })).toEqual(refused('cardSlug', 'Choose a card from the list.'));
-  await db.update(cards).set({ visible: false }).where(eq(cards.slug, 'awan-lite'));
-  expect(await send())
-    .toEqual(refused('cardSlug', 'This card is no longer offered. Please choose another.'));
-});
-
 const product = async (slug: string) => (await db.select().from(products).where(eq(products.slug, slug)))[0];
-const about = (productSlug: string) => ({ productSlug, cardSlug: undefined });
-
-test('a request about a product is saved', async () => {
-  expect(await send(about('pb-quantum-visa'))).toEqual(SAVED);
-  expect(await rows()).toMatchObject([{ productId: (await product('pb-quantum-visa')).id, cardId: null }]);
-});
-
-test('a request from the old website also points at the product, once it has moved', async () => {
-  await seedMadeUp(db);
-  // The move hides the made-up products, while the old website still offers their cards.
-  await db.update(products).set({ visible: false }).where(eq(products.slug, 'awan-lite'));
-  expect(await send()).toEqual(SAVED);
-  const [card] = await db.select().from(cards).where(eq(cards.slug, 'awan-lite'));
-  expect(await rows()).toMatchObject([{ productId: (await product('awan-lite')).id, cardId: card.id }]);
-});
 
 test('a hidden, unknown or missing product is refused, and that is said', async () => {
   const gone = refused('productSlug', 'This product is no longer offered. Please choose another.');
   const missing = refused('productSlug', 'Choose a product from the list.');
-  expect(await send(about('nope'))).toEqual(gone);
+  expect(await send({ productSlug: 'nope' })).toEqual(gone);
   await db.update(products).set({ visible: false }).where(eq(products.slug, 'pb-quantum-visa'));
-  expect(await send(about('pb-quantum-visa'))).toEqual(gone);
-  expect(await send(about(''))).toEqual(missing);
-  expect(await send({ cardSlug: undefined })).toEqual(missing);
-  expect((await send({ ...about('nope'), phone: '1' })).problems.map(({ field }) => field))
+  expect(await send({ productSlug: 'pb-quantum-visa' })).toEqual(gone);
+  expect(await send({ productSlug: '' })).toEqual(missing);
+  expect(await send({ productSlug: undefined })).toEqual(missing);
+  expect((await send({ productSlug: 'nope', phone: '1' })).problems.map(({ field }) => field))
     .toEqual(['phone', 'productSlug']);
   expect(await rows()).toEqual([]);
 });
@@ -143,8 +120,8 @@ test('a hidden, unknown or missing product is refused, and that is said', async 
 test('a corrected request can be about another product', async () => {
   const id = randomUUID();
   await send({ id });
-  expect(await send({ ...about('hlb-wise'), id, attempt: 2 })).toEqual(SAVED);
-  expect(await rows()).toMatchObject([{ productId: (await product('hlb-wise')).id, cardId: null }]);
+  expect(await send({ productSlug: 'hlb-wise', id, attempt: 2 })).toEqual(SAVED);
+  expect(await rows()).toMatchObject([{ productId: (await product('hlb-wise')).id }]);
 });
 
 test('sending the same form again updates it, even at the limit', async () => {
@@ -152,12 +129,11 @@ test('sending the same form again updates it, even at the limit', async () => {
   await send({ id });
   for (let i = 0; i < 4; i++) await send();
   expect(await send({
-    id, email: 'corrected@example.com', cardSlug: 'awan-miles', attempt: 2,
+    id, email: 'corrected@example.com', productSlug: 'hlb-wise', attempt: 2,
   })).toEqual(SAVED);
   expect(await rows()).toHaveLength(5);
   const [row] = await db.select().from(callbackRequests).where(eq(callbackRequests.id, id));
-  const [card] = await db.select().from(cards).where(eq(cards.slug, 'awan-miles'));
-  expect(row).toMatchObject({ email: 'corrected@example.com', cardId: card.id });
+  expect(row).toMatchObject({ email: 'corrected@example.com', productId: (await product('hlb-wise')).id });
 });
 
 test('an older copy that arrives late does not undo a correction', async () => {
@@ -184,9 +160,9 @@ test('ten requests at the same moment still give five', async () => {
 });
 
 test('the 51st request of the day is refused', async () => {
-  const [{ id: cardId }] = await db.select().from(cards).limit(1);
+  const { id: productId } = await product('hlb-wise');
   await db.insert(callbackRequests).values(Array.from({ length: 50 }, (_, i) => ({
-    id: randomUUID(), name: 'A', phone: '0123456789', email: 'a@example.com', cardId, attempt: 1,
+    id: randomUUID(), name: 'A', phone: '0123456789', email: 'a@example.com', productId, attempt: 1,
     visitor: `other-${i}`, createdAt: new Date(Date.now() - 23 * 60 * 60 * 1000),
   })));
   expect(await send()).toEqual(DAY_LIMIT);
@@ -207,7 +183,7 @@ test('only the website can send requests', async () => {
 
 test('a visitor pass opens no admin door, whatever name is in it', async () => {
   for (const pass of [await visitorPass(), await visitorPass(admin.ownerIds[0])]) {
-    const { errors } = await api.ask('{ adminCards { visible } }', pass);
+    const { errors } = await api.ask('{ adminProducts { visible } }', pass);
     expect(errors?.[0].extensions?.code).toBe('UNAUTHENTICATED');
   }
 });

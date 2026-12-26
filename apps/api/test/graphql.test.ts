@@ -38,36 +38,42 @@ async function query(source: string) {
   return response.json();
 }
 
-test('lists cards with bank names', async () => {
-  const { data } = await query('{ cards { slug bank { name } } }');
-  expect(data.cards).toHaveLength(12);
-  expect(data.cards[0].bank.name).toContain('Demo');
-});
-
-test('returns every card and guide field', async () => {
+test('returns every guide field', async () => {
   const body = await query(`{
-    card(slug: "awan-lite") {
-      slug name bank { slug name } annualFeeRm cashbackPercent hasTravelPerks
-      minAnnualIncomeRm interestRatePercent summary perks
-    }
     guides { slug title summary body }
     guide(slug: "cashback-vs-points") { title }
   }`);
   expect(body.errors).toBeUndefined();
-  expect(body.data.card.cashbackPercent).toBe(1);
   expect(body.data.guides).toHaveLength(5);
   expect(body.data.guide.title).toContain('Cashback');
 });
 
-test('unknown card is null, not an error', async () => {
-  const body = await query('{ card(slug: "nope") { slug } }');
-  expect(body).toEqual({ data: { card: null } });
+test('an unknown product or guide is null, not an error', async () => {
+  const body = await query('{ product(category: "cards", slug: "nope") { slug } guide(slug: "nope") { slug } }');
+  expect(body).toEqual({ data: { product: null, guide: null } });
+});
+
+test('the questions of the first website are gone', async () => {
+  for (const source of [
+    '{ cards { slug } }', '{ card(slug: "awan-lite") { slug } }', '{ banks { slug } }', '{ adminCards { visible } }',
+    '{ adminCard(slug: "awan-lite") { visible } }', 'mutation { createCard(input: {}) { slug } }',
+    'mutation { updateCard(slug: "x", input: {}) { slug } }', '{ callbackRequests { cardName } }',
+    `mutation { requestCallback(input: { id: "1", attempt: 1, name: "A", phone: "1", email: "a", cardSlug: "x" }) {
+      saved } }`,
+  ]) {
+    const body = await query(source);
+    expect(body.errors?.[0].message, source).toMatch(/Cannot query field|is not defined by type/);
+    expect(lastStatus, source).not.toBe(503);
+  }
+  const { data } = await query('{ __type(name: "AskSourceKind") { enumValues { name } } }');
+  expect((data as { __type: { enumValues: { name: string }[] } }).__type.enumValues.map(({ name }) => name))
+    .toEqual(['PRODUCT', 'PRODUCT_LIST', 'GUIDE']);
 });
 
 test('database errors are not leaked', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   await close();
-  const body = await query('{ cards { slug } }');
+  const body = await query('{ products(category: "cards") { slug } }');
   expect(body.errors[0].message).toBe('Unexpected error.');
   // The website's cache stores 200 answers, so a failure must not look like one.
   expect(lastStatus).toBe(503);
@@ -85,13 +91,13 @@ test('an oversized request is refused', async () => {
   const response = await fetch(`${base}/graphql`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ query: '{ cards { slug } }', padding: 'x'.repeat(40_000) }),
+    body: JSON.stringify({ query: '{ products(category: "cards") { slug } }', padding: 'x'.repeat(40_000) }),
   });
   expect(response.status).toBe(413);
 });
 
 test('a request that asks for the same data hundreds of times is refused', async () => {
-  const aliases = Array.from({ length: 400 }, (_, i) => `a${i}: cards { slug }`).join(' ');
+  const aliases = Array.from({ length: 400 }, (_, i) => `a${i}: products(category: "cards") { slug }`).join(' ');
   const body = await query(`{ ${aliases} }`);
   expect(body.data).toBeUndefined();
   expect(body.errors[0].message).toContain('too many fields');
@@ -99,8 +105,8 @@ test('a request that asks for the same data hundreds of times is refused', async
 
 test('repeating fields through fragments is counted too', async () => {
   const fields = Array.from({ length: 40 }, (_, i) => `s${i}: summary`).join(' ');
-  const roots = Array.from({ length: 10 }, (_, i) => `a${i}: cards { ...F }`).join(' ');
-  const body = await query(`{ ${roots} } fragment F on Card { ${fields} }`);
+  const roots = Array.from({ length: 10 }, (_, i) => `a${i}: products(category: "cards") { ...F }`).join(' ');
+  const body = await query(`{ ${roots} } fragment F on Product { ${fields} }`);
   expect(body.errors[0].message).toContain('too many fields');
 });
 
@@ -151,7 +157,7 @@ test('other websites cannot read the API from a browser', async () => {
   const response = await fetch(`${base}/graphql`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: 'https://example.com' },
-    body: JSON.stringify({ query: '{ cards { slug } }' }),
+    body: JSON.stringify({ query: '{ products(category: "cards") { slug } }' }),
   });
   expect(response.status).toBe(200);
   expect(response.headers.get('access-control-allow-origin')).toBeNull();

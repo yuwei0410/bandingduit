@@ -132,6 +132,13 @@ Both services share 750 free hours a month. The AI service only wakes for questi
 plenty. If the hours ever run out, Render stops both until the next month. The website keeps showing
 its saved pages.
 
+## Going back after the old tables are gone
+
+Migration `0005` removed the first version's tables of made-up cards and banks. An API from before it
+cannot start against the database any more, so **Rollback** in Render is not enough on its own. First
+restore the database in Neon to a time before that deploy, then roll the API back. Neon keeps only a
+short history on the free plan, and whatever was saved after that time is lost.
+
 ## Check it works
 
 - The API `/health` address shows `{"ok":true}`.

@@ -9,29 +9,11 @@ import { callbackResolvers, callbackTypeDefs } from './callback/graphql';
 import type { Db } from './db/client';
 import { limitSelections } from './limits';
 import { productResolvers, productTypeDefs } from './products/graphql';
-import { findCard, findGuide, listCards, listGuides } from './repo';
+import { findGuide, listGuides } from './repo';
 
 export interface Context { viewer: Viewer; visitor: string | null }
 
 const typeDefs = /* GraphQL */ `
-  type Bank {
-    slug: String!
-    name: String!
-  }
-
-  type Card {
-    slug: String!
-    name: String!
-    bank: Bank!
-    annualFeeRm: Int!
-    cashbackPercent: Float!
-    hasTravelPerks: Boolean!
-    minAnnualIncomeRm: Int!
-    interestRatePercent: Float!
-    summary: String!
-    perks: [String!]!
-  }
-
   type Guide {
     slug: String!
     title: String!
@@ -40,8 +22,6 @@ const typeDefs = /* GraphQL */ `
   }
 
   type Query {
-    cards: [Card!]!
-    card(slug: String!): Card
     guides: [Guide!]!
     guide(slug: String!): Guide
   }
@@ -79,8 +59,6 @@ export const createApi = (db: Db, admin?: AdminConfig, announcer?: Announcer, ai
       typeDefs: [typeDefs, productTypeDefs, adminTypeDefs, callbackTypeDefs, askTypeDefs],
       resolvers: [productResolvers(db), adminResolvers(db), callbackResolvers(db, announcer), askResolvers(db, ai), {
         Query: {
-          cards: () => listCards(db),
-          card: (_: unknown, { slug }: { slug: string }) => findCard(db, slug),
           guides: () => listGuides(db),
           guide: (_: unknown, { slug }: { slug: string }) => findGuide(db, slug),
         },

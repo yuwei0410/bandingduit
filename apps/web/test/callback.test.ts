@@ -94,23 +94,17 @@ test('a request is sent as typed and leads to the thanks page', async () => {
 
 const { productSlug, ...WITHOUT_PRODUCT } = TYPED;
 
-test('a form of the old website, still open in a tab, sends its card and no product', async () => {
-  answer(() => result(true));
-  await send({ ...WITHOUT_PRODUCT, cardSlug: 'awan-lite' });
-  expect(sent('mutation')[0].variables)
-    .toStrictEqual({ input: { ...WITHOUT_PRODUCT, attempt: 2, cardSlug: 'awan-lite' } });
-});
-
-test('the new form never sends a card', async () => {
+test('the form sends a product, whatever else it holds', async () => {
   answer(() => result(true));
   for (const values of [TYPED, { ...TYPED, productSlug: '' }, { ...TYPED, cardSlug: 'awan-lite' }]) {
     await send(values);
   }
-  await send(WITHOUT_PRODUCT); // neither field
-  expect(sent('mutation')).toHaveLength(4);
+  await send(WITHOUT_PRODUCT); // no product field
+  await send({ ...WITHOUT_PRODUCT, cardSlug: 'awan-lite' }); // as the first version of this website did
+  expect(sent('mutation')).toHaveLength(5);
   for (const { variables } of sent('mutation')) expect(variables.input).not.toHaveProperty('cardSlug');
   expect(sent('mutation').map(({ variables }) => variables.input.productSlug))
-    .toEqual([productSlug, '', productSlug, '']);
+    .toEqual([productSlug, '', productSlug, '', '']);
 });
 
 test('problems come back beside the typed values', async () => {

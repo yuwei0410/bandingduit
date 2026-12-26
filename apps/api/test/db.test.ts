@@ -1,8 +1,10 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { cards } from '../src/db/schema';
+import { guides, products } from '../src/db/schema';
 import { seed } from '../src/db/seed';
-import { findCard, findGuide, listCards, listGuides } from '../src/repo';
+import { seedProducts } from '../src/db/seed-products';
+import { listProducts } from '../src/products/repo';
+import { findGuide, listGuides } from '../src/repo';
 import { resetTestDb } from './helpers';
 
 let db: Awaited<ReturnType<typeof resetTestDb>>['db'];
@@ -11,36 +13,26 @@ let close: () => Promise<void>;
 beforeEach(async () => ({ db, close } = await resetTestDb()));
 afterEach(() => close());
 
-test('seed creates the demo catalogue', async () => {
+test('seed adds the guides and the real products, and nothing made up', async () => {
   await seed(db);
-  expect(await listCards(db)).toHaveLength(12);
   expect(await listGuides(db)).toHaveLength(5);
-  expect(await findCard(db, 'rimba-fuel')).toMatchObject({
-    annualFeeRm: 150, cashbackPercent: 8, hasTravelPerks: false,
-    minAnnualIncomeRm: 36000, interestRatePercent: 18,
-    bank: { slug: 'rimba', name: 'Rimba Demo Bank' },
-  });
+  const stored = await db.select({ slug: products.slug, visible: products.visible }).from(products);
+  expect(stored.map(({ slug }) => slug).sort()).toEqual(seedProducts.map(({ slug }) => slug).sort());
 });
 
-test('seeding twice adds nothing and keeps edits', async () => {
+test('seeding twice adds nothing, keeps edits and shows nothing that was hidden', async () => {
   await seed(db);
-  await db.update(cards).set({ annualFeeRm: 999 }).where(eq(cards.slug, 'awan-lite'));
+  await db.update(guides).set({ title: 'Edited' }).where(eq(guides.slug, 'cashback-vs-points'));
+  await db.update(products).set({ visible: false }).where(eq(products.slug, 'hlb-wise'));
   await seed(db);
-  expect(await listCards(db)).toHaveLength(12);
   expect(await listGuides(db)).toHaveLength(5);
-  expect((await findCard(db, 'awan-lite'))?.annualFeeRm).toBe(999);
+  expect((await findGuide(db, 'cashback-vs-points'))?.title).toBe('Edited');
+  expect(await listProducts(db)).toHaveLength(seedProducts.length - 1);
 });
 
-test('hidden cards are not returned', async () => {
+test('products are ordered by name and guides are found by slug', async () => {
   await seed(db);
-  await db.update(cards).set({ visible: false }).where(eq(cards.slug, 'awan-lite'));
-  expect(await listCards(db)).toHaveLength(11);
-  expect(await findCard(db, 'awan-lite')).toBeNull();
-});
-
-test('cards are ordered by name and guides are found by slug', async () => {
-  await seed(db);
-  const names = (await listCards(db)).map((c) => c.name);
+  const names = (await listProducts(db)).map(({ name }) => name);
   expect(names).toEqual([...names].sort());
   expect((await findGuide(db, 'cashback-vs-points'))?.title).toBeTruthy();
   expect(await findGuide(db, 'nope')).toBeNull();

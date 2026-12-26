@@ -131,6 +131,13 @@ test('renaming keeps the web address and category, and hiding removes it from th
   expect(data.product).toBeNull();
 });
 
+test('edits survive a restart', async () => {
+  await save('updateProduct', { ...PRODUCT, name: 'Edited', visible: false }, EXISTING);
+  await seed(db);
+  expect(await stored(EXISTING)).toMatchObject({ visible: false, product: { name: 'Edited' } });
+  expect(await all()).toHaveLength(seedProducts.length);
+});
+
 test('all mistakes are reported at once and nothing is saved', async () => {
   const saved = await save('createProduct', {
     ...PRODUCT, provider: '', name: ' ', summary: 'x'.repeat(201), benefits: [], sourceName: 'x'.repeat(121),

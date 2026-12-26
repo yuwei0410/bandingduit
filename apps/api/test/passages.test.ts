@@ -1,17 +1,17 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { inspect } from 'node:util';
-import { CATEGORIES, categoryBySlug } from '@bandingduit/catalogue';
-import { eq } from 'drizzle-orm';
+import { categoryBySlug } from '@bandingduit/catalogue';
+import { eq, inArray } from 'drizzle-orm';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { AiError, createAiClient, readAiConfig } from '../src/ask/client';
-import { cardTable, listDocuments, productTable } from '../src/ask/documents';
+import { listDocuments, productTable } from '../src/ask/documents';
 import { nearestPassages, refreshPassages } from '../src/ask/passages';
 import type { Db } from '../src/db/client';
-import { cards, guides, passages, products } from '../src/db/schema';
+import { guides, passages, products } from '../src/db/schema';
 import { seed } from '../src/db/seed';
+import { seedProducts } from '../src/db/seed-products';
 import { listProducts } from '../src/products/repo';
-import { listCards } from '../src/repo';
 import { FakeAi, vectorOf } from './ai';
 import { resetTestDb } from './helpers';
 import { madeUpProducts, seedMadeUp } from './made-up';
@@ -39,11 +39,15 @@ async function indexedDocuments(): Promise<string[]> {
 }
 const sentSince = (calls: number) => ai.indexed.slice(calls).flat().map(({ slug }) => slug);
 
-test('the first run indexes 12 cards and 5 guides', async () => {
+const count = seedProducts.length + 5; // every product and the 5 guides
+
+test('the first run indexes every product and 5 guides', async () => {
   await refresh();
   const documents = await indexedDocuments();
-  expect(documents.filter((name) => name.startsWith('card:'))).toHaveLength(12);
+  expect(documents.filter((name) => name.startsWith('product:')))
+    .toEqual(seedProducts.map(({ slug }) => `product:${slug}`).sort());
   expect(documents.filter((name) => name.startsWith('guide:'))).toHaveLength(5);
+  expect(documents).toHaveLength(count);
   expect(Math.max(...ai.indexed.map((group) => group.length))).toBe(5);
 });
 
@@ -54,32 +58,34 @@ test('a second run asks the AI nothing', async () => {
   expect(ai.indexed).toHaveLength(calls);
 });
 
-test('only an edited card or guide is indexed again', async () => {
+test('only an edited product or guide is indexed again', async () => {
   await refresh();
   const calls = ai.indexed.length;
-  await db.update(cards).set({ annualFeeRm: 987 }).where(eq(cards.slug, 'awan-dining'));
+  const { details } = seedProducts.find(({ slug }) => slug === 'maybank-2-gold')!;
+  await db.update(products).set({ details: { ...details, annualFee: 98_700 } })
+    .where(eq(products.slug, 'maybank-2-gold'));
   await db.update(guides).set({ title: 'New title' }).where(eq(guides.slug, 'cashback-vs-points'));
   await refresh();
-  expect(sentSince(calls).sort()).toEqual(['awan-dining', 'cashback-vs-points']);
-  const dining = await db.select().from(passages).where(eq(passages.slug, 'awan-dining'));
-  expect(dining).toHaveLength(1);
-  expect(dining[0].text).toContain('RM 987');
-  expect(dining[0].text).not.toContain('RM 80');
+  expect(sentSince(calls).sort()).toEqual(['cashback-vs-points', 'maybank-2-gold']);
+  const gold = await db.select().from(passages).where(eq(passages.slug, 'maybank-2-gold'));
+  expect(gold).toHaveLength(1);
+  expect(gold[0].text).toContain('Annual fee: RM 987.');
+  expect(gold[0].text).not.toContain('No fee');
 });
 
-test('a hidden card is gone, and back when shown', async () => {
+test('a hidden product is gone, and back when shown', async () => {
   await refresh();
   const calls = ai.indexed.length;
   const show = (visible: boolean) =>
-    db.update(cards).set({ visible }).where(eq(cards.slug, 'awan-lite'));
+    db.update(products).set({ visible }).where(eq(products.slug, 'hlb-wise'));
   await show(false);
   await refresh();
-  expect(await indexedDocuments()).not.toContain('card:awan-lite');
+  expect(await indexedDocuments()).not.toContain('product:hlb-wise');
   expect(ai.indexed).toHaveLength(calls);
   await show(true);
   await refresh();
-  expect(await indexedDocuments()).toContain('card:awan-lite');
-  expect(sentSince(calls)).toEqual(['awan-lite']);
+  expect(await indexedDocuments()).toContain('product:hlb-wise');
+  expect(sentSince(calls)).toEqual(['hlb-wise']);
 });
 
 test('a failure keeps the groups already saved', async () => {
@@ -90,8 +96,8 @@ test('a failure keeps the groups already saved', async () => {
   await expect(refresh()).rejects.toThrow(AiError);
   expect(await indexedDocuments()).toHaveLength(10);
   await refresh();
-  expect(sentSince(2)).toHaveLength(7);
-  expect(await indexedDocuments()).toHaveLength(17);
+  expect(sentSince(2)).toHaveLength(count - 10);
+  expect(await indexedDocuments()).toHaveLength(count);
 });
 
 test('two runs at once leave no doubles', async () => {
@@ -106,52 +112,31 @@ test('two runs at once leave no doubles', async () => {
   await Promise.all([refresh(), refresh()]);
   const rows = await db.select().from(passages);
   expect(new Set(rows.map((row) => `${row.slug}:${row.position}`)).size).toBe(rows.length);
-  expect(await indexedDocuments()).toHaveLength(17);
+  expect(await indexedDocuments()).toHaveLength(count);
 });
 
 test('the closest passages come first', async () => {
+  await db.delete(products);
+  await seedMadeUp(db);
   await refresh();
   const found = await nearestPassages(
     db, vectorOf('Rimba Fuel cashback on petrol and roadside assistance'), 3, await listDocuments(db),
   );
   expect(found).toHaveLength(3);
-  expect(found[0]).toMatchObject({ kind: 'card', slug: 'rimba-fuel', title: 'Rimba Fuel' });
+  expect(found[0]).toMatchObject({ kind: 'product', slug: 'rimba-fuel', title: 'Rimba Fuel' });
   expect(found[0].text).toContain('Roadside assistance');
-});
-
-test('a card as text holds every fact', async () => {
-  const lounge = (await listDocuments(db)).find(({ slug }) => slug === 'rimba-explorer')!;
-  expect(lounge.title).toBe('Rimba Explorer');
-  for (const fact of ['Rimba Demo Bank', 'RM 500', '1%', 'Travel perks: yes', 'RM 100,000', '15%',
-    'premium travel card', 'Unlimited airport lounge visits']) {
-    expect(lounge.text).toContain(fact);
-  }
-});
-
-test('the card table lists every visible card', async () => {
-  await db.update(cards).set({ visible: false }).where(eq(cards.slug, 'awan-lite'));
-  const lines = cardTable(await listCards(db)).split('\n');
-  expect(lines).toHaveLength(11);
-  expect(lines.find((line) => line.startsWith('Rimba Fuel')))
-    .toBe('Rimba Fuel: Rimba Demo Bank, annual fee RM 150, cashback 8%, travel perks no, '
-      + 'minimum yearly income RM 36,000, interest rate 18% a year, benefits: 8% cashback on petrol; Roadside assistance');
-  expect(lines.join()).not.toContain('Awan Lite');
-  // In order of income: the AI makes more mistakes with "I earn RM 30,000" in another order.
-  const incomes = lines.map((line) => Number(/income RM (\d+,\d+)/.exec(line)?.[1].replace(',', '')));
-  expect(incomes).toEqual([24_000, 24_000, 30_000, 30_000, 36_000, 36_000, 36_000, 48_000, 60_000, 100_000, 150_000]);
-  expect(lines.filter((line) => /lounge visits/.test(line))).toHaveLength(4);
 });
 
 const productText = async (slug: string) => {
   await db.delete(products);
   await seedMadeUp(db);
-  return (await listDocuments(db, true)).find((doc) => doc.kind === 'product' && doc.slug === slug)!;
+  return (await listDocuments(db)).find((doc) => doc.kind === 'product' && doc.slug === slug)!;
 };
 
 test('a product as text holds every fact, its date and its source name', async () => {
   const fuel = await productText('rimba-fuel');
   expect(fuel).toMatchObject({ category: 'cards', title: 'Rimba Fuel' });
-  for (const fact of ['Rimba Demo Bank', 'Credit cards', 'Annual fee: RM 150', 'Cashback: Up to 8%', 'Travel perks: No',
+  for (const fact of ['Rimba Demo Bank', 'Credit cards', 'Built for drivers who refuel often.', 'Annual fee: RM 150', 'Cashback: Up to 8%', 'Travel perks: No',
     'Minimum yearly income: RM 36,000', 'Interest a year: Up to 18%', 'Roadside assistance',
     '1 December 2026', 'A made-up page']) {
     expect(fuel.text).toContain(fact);
@@ -187,18 +172,17 @@ test('the table lists every visible product, by income, unknown income last', as
   }
 });
 
-test('the first run for products indexes products and guides, not the old cards', async () => {
-  await refreshPassages(db, ai, signal, true);
-  const documents = await indexedDocuments();
-  const listed = (await listProducts(db))
-    .filter(({ category }) => CATEGORIES.some(({ slug }) => slug === category));
-  expect(documents.filter((name) => name.startsWith('product:'))).toHaveLength(listed.length);
-  expect(documents.filter((name) => name.startsWith('guide:'))).toHaveLength(5);
-  expect(documents.filter((name) => name.startsWith('card:'))).toEqual([]);
+test('hidden made-up cards are never indexed', async () => {
+  await seedMadeUp(db); // beside the real products, as in the database that is online
+  await db.update(products).set({ visible: false })
+    .where(inArray(products.slug, madeUpProducts.map(({ slug }) => slug)));
+  await refresh();
+  expect((await indexedDocuments()).filter((name) => name.startsWith('product:')))
+    .toEqual(seedProducts.map(({ slug }) => `product:${slug}`).sort());
 });
 
 test('every savings account is part of the Ask box, with what its highest rate takes', async () => {
-  const documents = await listDocuments(db, true);
+  const documents = await listDocuments(db);
   const savings = await listProducts(db, 'savings');
   const written = documents.filter(({ category }) => category === 'savings');
   expect(written.map(({ slug }) => slug).sort()).toEqual(savings.map(({ slug }) => slug).sort());
