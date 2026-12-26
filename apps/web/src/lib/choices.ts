@@ -1,4 +1,4 @@
-import type { Category, Chosen } from '@bandingduit/catalogue';
+import { type Category, type Chosen, optionsOf } from '@bandingduit/catalogue';
 import { parseCompare } from './compare';
 import type { Product } from './types';
 
@@ -21,10 +21,12 @@ export function readChoices(saved: string, category: Category, products: Product
     // Nothing saved yet, or damaged.
   }
   const chosen: Chosen = {};
-  for (const { key, kind } of category.filters) {
-    const value = data?.chosen?.[key];
-    const fits = kind === 'atMostTyped' ? typeof value === 'string' : value === true;
-    if (fits) chosen[key] = value as string | boolean;
+  for (const filter of category.filters) {
+    const value = data?.chosen?.[filter.key];
+    const fits = filter.kind === 'atMostTyped' ? typeof value === 'string'
+      : filter.kind === 'oneOf' ? optionsOf(category, filter).includes(value as string)
+        : value === true;
+    if (fits) chosen[filter.key] = value as string | boolean;
   }
   const picked = Array.isArray(data?.picked) ? data.picked.join(',') : '';
   return { chosen, picked: parseCompare(picked, products).map(({ slug }) => slug) };

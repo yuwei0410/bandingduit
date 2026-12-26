@@ -19,7 +19,7 @@ a { color: var(--brand); }
 .button, button { display: inline-block; padding: 0.55rem 1rem; border: 0; border-radius: 0.4rem; background: var(--brand); color: #fff; font: inherit; text-decoration: none; cursor: pointer; }
 .filters { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; padding: 1rem; background: #fff; border: 1px solid var(--line); border-radius: 0.6rem; }
 .filters label { display: grid; gap: 0.25rem; font-size: 0.9rem; }
-.filters input:not([type='checkbox']) { padding: 0.45rem; border: 1px solid var(--muted); border-radius: 0.3rem; font: inherit; }
+.filters :is(input:not([type='checkbox']), select) { padding: 0.45rem; border: 1px solid var(--muted); border-radius: 0.3rem; background: #fff; color: var(--ink); font: inherit; }
 label.check { display: flex; align-items: center; gap: 0.4rem; }
 .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
 .card { overflow-wrap: anywhere; display: flex; flex-direction: column; padding: 1rem; background: #fff; border: 1px solid var(--line); border-radius: 0.6rem; }

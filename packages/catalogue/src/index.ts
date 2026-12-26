@@ -12,11 +12,8 @@ export * from './values';
  * Every kind of product on the site, in the order of the menu. The pages, the callback form, the admin
  * and the Ask box all follow this list.
  */
-export const CATEGORIES: Category[] = [cards, savings];
+export const CATEGORIES: Category[] = [cards, savings, investments];
 
-// Investments are not listed yet: the API must have the providers before the website is built from them.
-const DESCRIBED: Category[] = [...CATEGORIES, investments];
-
-/** Finds any described category, listed or not, by its web address. */
+/** Finds a category by its web address. */
 export const categoryBySlug = (slug: string): Category | undefined =>
-  DESCRIBED.find((category) => category.slug === slug);
+  CATEGORIES.find((category) => category.slug === slug);

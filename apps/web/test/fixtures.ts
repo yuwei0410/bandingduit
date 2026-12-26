@@ -7,6 +7,21 @@ export const products: Product[] = seedProducts.filter(({ category }) => categor
 /** The real savings accounts, in the same shape. */
 export const accounts: Product[] = seedProducts.filter(({ category }) => category === 'savings');
 
+/** The real investment providers, in the same shape. */
+export const providers: Product[] = seedProducts.filter(({ category }) => category === 'investments');
+
+/** An invented provider. Whatever is not given is not known. */
+export function madeUpProvider(slug: string, details: Product['details'] = {}): Product {
+  return {
+    ...madeUp(slug),
+    category: 'investments',
+    details: {
+      type: null, minToStart: null, malaysiaFee: null, usFee: null, managementFee: null, markets: null,
+      shariahManaged: null, shariahOptions: null, ...details,
+    },
+  };
+}
+
 /** An invented account. Whatever is not given is not known. */
 export function madeUpAccount(slug: string, details: Product['details'] = {}): Product {
   return {

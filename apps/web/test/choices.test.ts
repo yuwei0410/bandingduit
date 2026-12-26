@@ -27,6 +27,18 @@ test('reads back what was saved', () => {
   expect(read(JSON.stringify(saved))).toEqual(saved);
 });
 
+const readType = (type: unknown) =>
+  readChoices(JSON.stringify({ chosen: { type } }), categoryBySlug('investments')!, []).chosen;
+
+test.each(['Trading app', 'Robo-advisor'])('keeps a saved choice from a drop-down: %s', (type) => {
+  expect(readType(type)).toEqual({ type });
+});
+
+test.each(['Bank', '', 'trading app', true, 1, ['Trading app'], null])(
+  'ignores a saved choice that the drop-down does not offer: %j',
+  (type) => expect(readType(type)).toEqual({}),
+);
+
 test('forgets products that no longer exist and keeps at most 3', () => {
   const picked = ['awan-lite', 'hlb-wise', 'rhb-shell-visa', 'maybank-2-gold', 'pb-quantum-visa'];
   expect(read(JSON.stringify({ picked })))

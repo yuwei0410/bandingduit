@@ -1,6 +1,6 @@
 'use client';
 
-import { categoryBySlug, filterProducts, show } from '@bandingduit/catalogue';
+import { categoryBySlug, filterProducts, optionsOf, show } from '@bandingduit/catalogue';
 import Link from 'next/link';
 import { useSyncExternalStore } from 'react';
 import {
@@ -33,20 +33,38 @@ export function ProductList({ category: slug, products }: { category: string; pr
   return (
     <>
       <form className="filters" onSubmit={(event) => event.preventDefault()}>
-        {category.filters.map(({ key, label, kind }) =>
-          kind === 'atMostTyped' ? (
-            <label key={key}>
-              {label}
-              <input inputMode="numeric" value={String(chosen[key] ?? '')}
-                onChange={(e) => choose(key, e.target.value)} />
-            </label>
-          ) : (
+        {category.filters.map((filter) => {
+          const { key, label, kind } = filter;
+          if (kind === 'atMostTyped') {
+            return (
+              <label key={key}>
+                {label}
+                <input inputMode="numeric" value={String(chosen[key] ?? '')}
+                  onChange={(e) => choose(key, e.target.value)} />
+              </label>
+            );
+          }
+          if (kind === 'oneOf') {
+            return (
+              <label key={key}>
+                {label}
+                <select value={String(chosen[key] ?? '')} onChange={(e) => choose(key, e.target.value)}>
+                  <option value="">All</option>
+                  {optionsOf(category, filter).map((option) => (
+                    <option key={option} value={option}>{option}</option>
+                  ))}
+                </select>
+              </label>
+            );
+          }
+          return (
             <label key={key} className="check">
               <input type="checkbox" checked={chosen[key] === true}
                 onChange={(e) => choose(key, e.target.checked)} />
               {label}
             </label>
-          ))}
+          );
+        })}
         <button type="button" onClick={() => set({ chosen: {} })}>Reset filters</button>
       </form>
 

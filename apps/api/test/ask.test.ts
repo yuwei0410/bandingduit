@@ -61,7 +61,7 @@ const DAY_LIMIT =
   refused('', 'The Ask box has answered enough questions for today. Please try again tomorrow.');
 
 test('an answer comes with its sources', async () => {
-  // The tables of both categories, and every other passage it was given.
+  // The table of every category, and every other passage it was given.
   ai.reply = async ({ passages: given }) =>
     ({ answer: 'Yes.', sources: given.map((_, position) => position) });
   const ask = await start();
@@ -73,17 +73,18 @@ test('an answer comes with its sources', async () => {
     kind: 'GUIDE', slug: 'how-credit-card-interest-works', title: 'How credit card interest works',
   });
   // Several passages of one guide were used, but each source is named once.
-  expect(ai.asked[0].passages).toHaveLength(8);
+  expect(ai.asked[0].passages).toHaveLength(9);
   expect(new Set(sources.map((source) => JSON.stringify(source))).size).toBe(sources.length);
-  expect(sources.length).toBeLessThan(8);
+  expect(sources.length).toBeLessThan(9);
 });
 
 test('the AI always receives the table of every category', async () => {
   await (await start())('Something completely different');
   const [{ question, passages: given }] = ai.asked;
   expect(question).toBe('Something completely different');
-  expect(given.slice(0, 2).map(({ title }) => title)).toEqual(['All credit cards', 'All savings accounts']);
-  for (const [position, category] of ['cards', 'savings'].entries()) {
+  expect(given.slice(0, 3).map(({ title }) => title))
+    .toEqual(['All credit cards', 'All savings accounts', 'All investments']);
+  for (const [position, category] of ['cards', 'savings', 'investments'].entries()) {
     expect(given[position].text.split('\n'))
       .toHaveLength(seedProducts.filter((product) => product.category === category).length);
   }
@@ -105,8 +106,8 @@ async function startMadeUp() {
 
 test('sources name the product and its category', async () => {
   const ask = await startMadeUp();
-  // The tables of both categories come first, then the closest passage.
-  ai.reply = async () => ({ answer: 'Yes.', sources: [0, 2, 99] });
+  // The table of every category comes first, then the closest passage.
+  ai.reply = async () => ({ answer: 'Yes.', sources: [0, 3, 99] });
   expect(await ask('Rimba Fuel petrol roadside assistance')).toEqual({
     status: 'ANSWERED', answer: 'Yes.', sources: [
       { kind: 'PRODUCT_LIST', category: 'cards', slug: null, title: 'All credit cards' },
@@ -140,6 +141,28 @@ test('the AI receives the table of savings accounts, and its source names that l
   // A highest rate never reaches the AI without what it takes to get it.
   expect(savingsList.text).toContain('Up to 3%. Conditions for the highest rate: Money in a pot.');
   expect(cardList.text).not.toContain('Made-up Saver');
+});
+
+test('the AI receives the table of investment providers, and its source names that list', async () => {
+  const ask = await startMadeUp();
+  await db.insert(products).values({
+    category: 'investments', slug: 'made-up-broker', name: 'Made-up Broker', provider: 'Ombak Demo Securities',
+    summary: 'Invented for a test.', benefits: ['Demo portfolios'],
+    details: {
+      type: 'Robo-advisor', minToStart: 0, malaysiaFee: null, usFee: null, managementFee: '1% a year',
+      markets: null, shariahManaged: null, shariahOptions: null,
+    },
+    sourceName: 'A made-up page', sourceUrl: 'https://example.com/made-up', asOf: '2026-12-01',
+  });
+  ai.reply = async () => ({ answer: 'Yes.', sources: [2] });
+  expect((await ask('Which robo-advisor?')).sources)
+    .toEqual([{ kind: 'PRODUCT_LIST', category: 'investments', slug: null, title: 'All investments' }]);
+  const table = ai.asked[0].passages[2];
+  expect(table.title).toBe('All investments');
+  expect(table.text).toContain('Made-up Broker from Ombak Demo Securities. Type: Robo-advisor. ');
+  // A robo-advisor has no share fees, which is not the same as not knowing them.
+  expect(table.text).toContain('Fee for US shares, before tax and exchange charges: Does not apply. '
+    + 'Yearly management fee: 1% a year. Markets: not known.');
 });
 
 test('the live website may still say that it asks about products, and nothing changes', async () => {
