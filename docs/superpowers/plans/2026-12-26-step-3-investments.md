@@ -75,7 +75,7 @@ Filters: `type` (label `Type`, detail `type`, `oneOf`), `shariahManaged` (label 
 |---|---|---|---|---|
 | `moomoo` | Moomoo Securities Malaysia | Moomoo | A trading app for shares in Malaysia and abroad. | `Free deposits and withdrawals in ringgit`; `A stock screener with more than 100 filters` |
 | `webull` | Webull Securities Malaysia | Webull | A trading app for shares in Malaysia and abroad. | `No platform fee on Malaysian shares`; `Free deposits; your bank may charge its own fee` |
-| `rakuten-trade` | Rakuten Trade | Rakuten Trade | An online broker for shares in Malaysia, the US and Hong Kong. | `US shares from 0.01 of a share`; `Same-day orders for one US share are charged as one` |
+| `rakuten-trade` | Rakuten Trade | Rakuten Trade | An online broker for shares in Malaysia, the US and Hong Kong. | `US shares from 0.01 of a share`; `Same-day buys of one US share count as one order; so do sells` |
 | `stashaway` | StashAway Malaysia | StashAway | A robo-advisor that builds and manages portfolios of funds for you. | `No minimum investment and no exit fee`; `Has Shariah and other portfolios` |
 | `wahed` | Wahed Technologies | Wahed | A robo-advisor that manages Shariah-screened portfolios for you. | `One fee covers management, custody and transactions`; `The mix of shares, sukuk and gold follows your risk level` |
 
