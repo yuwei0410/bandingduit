@@ -26,7 +26,7 @@
 | Amount | No: nothing checks a number between two figures | New `within` filter |
 | Years | No, for the same reason, and there is no "months" figure | New `within` filter and `months` kind |
 
-## Decisions (owner to confirm)
+## Decisions (approved by the owner on 26 December 2026)
 
 | Question | Decision | Why |
 |---|---|---|
