@@ -23,6 +23,9 @@ has read the pages themselves, and a search can mix up which page said what.
 3. **CIMB and RHB rates have an end date of 31 December 2026.** A rate that has ended is not published.
 4. **Maybank's rate.** Its old FAQ lists higher flat rates (9% to 11%) than the newer disclosure sheet. The sheet is used.
 5. **GXBank FlexiCredit is a credit line, not a one-off loan.** You borrow in parts up to a limit.
+6. **Alliance's loan page.** A later search showed the same address as "CashWise Personal Loan", with a rate of 7.88% to
+   23.88%. It may be an old copy. Please look at
+   [the page](https://www.alliancebank.com.my/Personal/Financing/personal-loan-financing) before merging.
 
 ## Maybank Personal Loan
 
