@@ -55,6 +55,14 @@ test('visitors get the five savings accounts', async () => {
   ]);
 });
 
+test('visitors get the five investment providers', async () => {
+  await seed(db);
+  const { data, errors } = await api.ask('{ products(category: "investments") { name } }');
+  expect(errors).toBeUndefined();
+  expect((data.products as { name: string }[]).map(({ name }) => name))
+    .toEqual(['Moomoo', 'Rakuten Trade', 'StashAway', 'Wahed', 'Webull']);
+});
+
 test('a hidden product is not returned', async () => {
   await seedMadeUp(db);
   await db.update(products).set({ visible: false }).where(eq(products.slug, 'awan-lite'));

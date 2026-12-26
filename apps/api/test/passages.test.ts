@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { inspect } from 'node:util';
-import { categoryBySlug } from '@bandingduit/catalogue';
+import { CATEGORIES, categoryBySlug } from '@bandingduit/catalogue';
 import { eq, inArray } from 'drizzle-orm';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { AiError, createAiClient, readAiConfig } from '../src/ask/client';
@@ -39,13 +39,15 @@ async function indexedDocuments(): Promise<string[]> {
 }
 const sentSince = (calls: number) => ai.indexed.slice(calls).flat().map(({ slug }) => slug);
 
-const count = seedProducts.length + 5; // every product and the 5 guides
+// A category can be seeded before it is listed, and only listed ones are part of the Ask box.
+const listedProducts = seedProducts.filter(({ category }) => CATEGORIES.some(({ slug }) => slug === category));
+const count = listedProducts.length + 5; // every listed product and the 5 guides
 
-test('the first run indexes every product and 5 guides', async () => {
+test('the first run indexes every listed product and 5 guides', async () => {
   await refresh();
   const documents = await indexedDocuments();
   expect(documents.filter((name) => name.startsWith('product:')))
-    .toEqual(seedProducts.map(({ slug }) => `product:${slug}`).sort());
+    .toEqual(listedProducts.map(({ slug }) => `product:${slug}`).sort());
   expect(documents.filter((name) => name.startsWith('guide:'))).toHaveLength(5);
   expect(documents).toHaveLength(count);
   expect(Math.max(...ai.indexed.map((group) => group.length))).toBe(5);
@@ -178,7 +180,7 @@ test('hidden made-up cards are never indexed', async () => {
     .where(inArray(products.slug, madeUpProducts.map(({ slug }) => slug)));
   await refresh();
   expect((await indexedDocuments()).filter((name) => name.startsWith('product:')))
-    .toEqual(seedProducts.map(({ slug }) => `product:${slug}`).sort());
+    .toEqual(listedProducts.map(({ slug }) => `product:${slug}`).sort());
 });
 
 test('every savings account is part of the Ask box, with what its highest rate takes', async () => {
@@ -192,6 +194,13 @@ test('every savings account is part of the Ask box, with what its highest rate t
     expect(written.find((doc) => doc.slug === slug)!.text)
       .toContain(`Conditions for the highest rate: ${details.highestRateOn}.`);
   }
+});
+
+test('investments are not part of the Ask box yet', async () => {
+  const stored = await listProducts(db, 'investments');
+  expect(stored).toHaveLength(5); // they are in the database, so this has something to keep out
+  const slugs = (await listDocuments(db)).map(({ slug }) => slug);
+  for (const { slug } of stored) expect(slugs).not.toContain(slug);
 });
 
 /** A small server in place of the AI service. */
