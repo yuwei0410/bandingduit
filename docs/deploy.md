@@ -273,3 +273,13 @@ Investments part 1 (step 3) went live on 26 December 2026. Checked on the live s
 - The API lists the five providers.
 - The website opens the home, card, savings and callback pages as before, and `/investments` says not found.
 - Nothing else was tried.
+
+Investments (step 3) went fully live on 26 December 2026. Checked on the live site that day, only by reading and asking:
+
+- The investments list shows the five providers. The `Type` filter shows the two robo-advisors and `Reset filters` brings
+  all five back. Moomoo and Wahed compare side by side, the callback form offers investments, and Wahed's page shows its
+  source and date.
+- `What is the yearly fee of Wahed?` was answered with both fee steps, the minimum charge, fund costs left to the
+  provider, the date and its source.
+- `Which investment app should I use?` got no advice: the Ask box said it could not find that.
+- Not tried on the live site: a callback request, changing a provider in Admin, the browser tests and Lighthouse.
