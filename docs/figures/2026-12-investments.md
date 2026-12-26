@@ -33,7 +33,7 @@ for US shares is on a second help page.
 | Type | Trading app | An app where you buy and sell shares yourself | [Own page](https://www.moomoo.com/my/invest/stocks) | none |
 | Minimum to start | No minimum | No minimum deposit | [Pricing](https://www.moomoo.com/my/pricing); [stocks page](https://www.moomoo.com/my/invest/stocks) | none |
 | Fee, Malaysian shares | 0.03% of the trade, plus RM 3 an order | Commission 0.03%, platform fee RM 3. No minimum commission was found | [Help centre](https://www.moomoo.com/my/support/topic9_137) | none |
-| Fee, US shares | 0.03% of the trade, plus USD 0.99 an order | Commission 0.03%, platform fee USD 0.99. Orders under one share are charged differently | [Help centre](https://www.moomoo.com/my/support/topic9_136) | none |
+| Fee, US shares | 0.03% of the trade, plus USD 0.99 an order. Orders under one share are charged differently | Commission 0.03%, platform fee USD 0.99. Orders under one share are charged differently | [Help centre](https://www.moomoo.com/my/support/topic9_136) | none |
 | Yearly management fee | Does not apply | A trading app | | |
 | Markets | Malaysia, US, Singapore, Hong Kong, China A-shares | "MY/SG/HK/US/CN" | [Own page](https://www.moomoo.com/my/invest/stocks) | none |
 | Shariah portfolio managed for you | No | You choose your own shares | | |

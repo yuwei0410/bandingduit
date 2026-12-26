@@ -258,7 +258,7 @@ export const seedProducts: SeedProduct[] = [
       type: 'Trading app',
       minToStart: 0,
       malaysiaFee: '0.03% of the trade, plus RM 3 an order',
-      usFee: '0.03% of the trade, plus USD 0.99 an order',
+      usFee: '0.03% of the trade, plus USD 0.99 an order. Orders under one share are charged differently',
       managementFee: null,
       markets: 'Malaysia, US, Singapore, Hong Kong, China A-shares',
       shariahManaged: false,
