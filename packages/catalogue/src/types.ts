@@ -6,7 +6,9 @@ export type Details = Record<string, Value>;
 export interface Detail {
   key: string;
   label: string;
-  kind: 'money' | 'rate' | 'yesNo' | 'text';
+  kind: 'money' | 'rate' | 'yesNo' | 'text' | 'choice';
+  /** What a choice may be. */
+  options?: string[];
   hint?: string;
   /** What 0 means, such as "No fee". */
   zero?: string;
@@ -22,8 +24,8 @@ export interface Filter {
   key: string;
   label: string;
   detail: string;
-  /** Up to the amount that the visitor types, more than nothing, or yes. */
-  kind: 'atMostTyped' | 'aboveZero' | 'yes';
+  /** Up to the amount that the visitor types, more than nothing, yes, or the option that they chose. */
+  kind: 'atMostTyped' | 'aboveZero' | 'yes' | 'oneOf';
 }
 
 export interface Category {

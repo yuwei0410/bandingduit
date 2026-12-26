@@ -41,3 +41,12 @@ test('a savings account has its page, with its conditions and a way back to the 
   expect(html).toContain('<a href="/savings">Back to all accounts</a>');
   expect(html).toContain('Request a callback about this account (demo)');
 });
+
+// The API may know a category before the website lists it. Its pages must not open early.
+test('an investment provider has no page while investments are not listed', async () => {
+  const provider = { ...madeUpAccount('made-up-broker', {}), category: 'investments' };
+  fetchMock.mockImplementation(async () => Response.json({ data: { product: provider } }));
+  const params = Promise.resolve({ category: 'investments', slug: provider.slug });
+  expect(await generateMetadata({ params })).toEqual({});
+  await expect(ProductPage({ params })).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+});

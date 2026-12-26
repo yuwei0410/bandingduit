@@ -48,11 +48,13 @@ const PROBLEMS: Record<Detail['kind'], string> = {
   rate: 'Enter a number from 0 to 100, with at most 2 decimals, or leave it empty.',
   yesNo: 'Choose Yes, No or Not known.',
   text: `Please use ${LONGEST_TEXT} characters or fewer.`,
+  choice: 'Choose one of the options, or Not known.',
 };
 
 /** Reads one typed value. undefined means that it makes no sense. */
-function read(kind: Detail['kind'], text: string): Value | undefined {
+function read({ kind, options }: Detail, text: string): Value | undefined {
   if (text === '') return null;
+  if (kind === 'choice') return options?.includes(text) ? text : undefined;
   if (kind === 'text') return text.length <= LONGEST_TEXT ? text : undefined;
   if (kind === 'yesNo') return text === 'yes' || (text === 'no' ? false : undefined);
   const number = kind === 'money' ? text.replace(/^rm\s*/i, '') : text.replace(/\s*%$/, '');
@@ -70,8 +72,9 @@ export function readDetails(
 ): { details: Details; problems: Problem[] } {
   const details: Details = {};
   const problems: Problem[] = [];
-  for (const { key, kind } of category.details) {
-    const value = read(kind, (input[key] ?? '').replace(/[\s\p{Cc}\p{Cf}]+/gu, ' ').trim());
+  for (const detail of category.details) {
+    const { key, kind } = detail;
+    const value = read(detail, (input[key] ?? '').replace(/[\s\p{Cc}\p{Cf}]+/gu, ' ').trim());
     details[key] = value ?? null;
     if (value === undefined) problems.push({ field: key, message: PROBLEMS[kind] });
   }

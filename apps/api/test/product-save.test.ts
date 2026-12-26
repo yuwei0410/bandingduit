@@ -116,6 +116,27 @@ test('the owner can save a savings account as typed', async () => {
   });
 });
 
+test('the owner can save an investment provider as typed', async () => {
+  const input = {
+    ...PRODUCT, name: 'Awan Demo Robo',
+    details: {
+      type: 'Robo-advisor', minToStart: 'RM 100', managementFee: '0.5% a year', markets: 'Funds',
+      shariahManaged: 'yes', shariahOptions: 'All portfolios',
+    },
+  };
+  const { data, errors } = await api.ask(MUTATIONS.createProduct, await ownerSession(),
+    { category: 'investments', input });
+  expect(errors).toBeUndefined();
+  expect(data.r).toEqual({ slug: 'awan-demo-robo', problems: [] });
+  expect((await stored('awan-demo-robo')).product).toMatchObject({
+    category: 'investments',
+    details: {
+      type: 'Robo-advisor', minToStart: 10_000, malaysiaFee: null, usFee: null, managementFee: '0.5% a year',
+      markets: 'Funds', shariahManaged: true, shariahOptions: 'All portfolios',
+    },
+  });
+});
+
 test('an empty or missing detail is stored as not known', async () => {
   await save('createProduct', { ...PRODUCT, details: { annualFee: '', cashback: '0' } });
   expect((await stored('awan-demo-cafe-2')).product.details).toEqual({

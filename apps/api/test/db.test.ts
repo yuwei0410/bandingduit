@@ -30,10 +30,11 @@ test('seeding twice adds nothing, keeps edits and shows nothing that was hidden'
   expect(await listProducts(db)).toHaveLength(seedProducts.length - 1);
 });
 
-test('products are ordered by name and guides are found by slug', async () => {
+test('products are ordered by name, whatever its capitals, and guides are found by slug', async () => {
   await seed(db);
   const names = (await listProducts(db)).map(({ name }) => name);
-  expect(names).toEqual([...names].sort());
+  // Databases sort capitals differently, so the order must not be left to the one in use.
+  expect(names).toEqual(names.toSorted((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : 1)));
   expect((await findGuide(db, 'cashback-vs-points'))?.title).toBeTruthy();
   expect(await findGuide(db, 'nope')).toBeNull();
 });
