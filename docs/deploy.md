@@ -256,3 +256,13 @@ Savings accounts (step 2) went live on 25 December 2026. Checked on the live sit
   two sources.
 - Not tried on the live site: the filters and ticking accounts to compare, a callback request about an account,
   changing an account in Admin, the browser tests and Lighthouse. The automated tests cover the first three.
+
+The old card tables were removed on 26 December 2026 (step 1, part 3). Checked on the live site that day, only by
+reading and asking:
+
+- The API started and the database upgraded. `cards` and `banks` are gone, both earlier callback requests are still
+  there with their product, and the 10 products shown have their passages for the Ask box.
+- The list, comparison, product, guide, callback, Ask and admin pages open. An old card's address says
+  "Page not found", and the old `cards` question is refused.
+- `Which savings account has the highest rate?` was answered with its conditions and two sources.
+- Not tried on the live site: a callback request and Admin's own lists, which need signing in or sending data.
