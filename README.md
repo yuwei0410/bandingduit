@@ -1,7 +1,7 @@
 # BandingDuit
 
-A portfolio project: a Malaysian website that compares financial products: credit cards and savings
-accounts so far.
+A portfolio project: a Malaysian website that compares financial products: credit cards, savings
+accounts and investments so far.
 
 **Live site:** <https://bandingduit.vercel.app>
 
@@ -13,9 +13,11 @@ accounts so far.
 - Lists real Malaysian credit cards, with filters for annual fee, income, cashback and travel perks.
 - Lists real Malaysian savings accounts, with filters for the money needed to open one and for
   Shariah-compliant accounts. A highest rate that takes conditions is shown with them.
+- Lists five real investment providers (trading apps and robo-advisors), with filters for the type and
+  for a Shariah portfolio managed for you. Fees are the standard ones, without offers.
 - Shows one main source and the date for each product ([docs/figures](docs/figures) lists where each
   figure came from). What could not be confirmed says `Check with provider`.
-- Compares up to 3 cards, or 3 accounts, side by side.
+- Compares up to 3 cards, 3 accounts or 3 providers side by side.
 - Offers 5 short guides about using credit cards.
 - Has an admin area where the owner, signed in with GitHub, adds, edits and hides products and guides.
   Anyone can open a read-only demo of it from the bottom of every page.

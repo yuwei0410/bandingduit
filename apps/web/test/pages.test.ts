@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import ProductPage, { generateMetadata } from '../src/app/[category]/[slug]/page';
-import { madeUpAccount } from './fixtures';
+import { madeUpAccount, madeUpProvider } from './fixtures';
 
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
@@ -42,11 +42,14 @@ test('a savings account has its page, with its conditions and a way back to the 
   expect(html).toContain('Request a callback about this account (demo)');
 });
 
-// The API may know a category before the website lists it. Its pages must not open early.
-test('an investment provider has no page while investments are not listed', async () => {
-  const provider = { ...madeUpAccount('made-up-broker', {}), category: 'investments' };
+test('an investment provider has its page, with its type and a way back to the list', async () => {
+  const provider = madeUpProvider('made-up-broker', { type: 'Robo-advisor' });
   fetchMock.mockImplementation(async () => Response.json({ data: { product: provider } }));
   const params = Promise.resolve({ category: 'investments', slug: provider.slug });
-  expect(await generateMetadata({ params })).toEqual({});
-  await expect(ProductPage({ params })).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+  expect(await generateMetadata({ params }))
+    .toEqual({ title: provider.name, description: provider.summary });
+  const html = renderToStaticMarkup(await ProductPage({ params }));
+  expect(html).toContain('<dt>Type</dt><dd>Robo-advisor</dd>');
+  expect(html).toContain('<a href="/investments">Back to all providers</a>');
+  expect(html).toContain('Request a callback about this provider (demo)');
 });

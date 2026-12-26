@@ -1,4 +1,4 @@
-import { CATEGORIES, show } from '@bandingduit/catalogue';
+import { CATEGORIES, categoryBySlug, show } from '@bandingduit/catalogue';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -15,13 +15,10 @@ export async function generateStaticParams() {
   return lists.flat();
 }
 
-/**
- * Only a listed category: one that the API knows first has no list to go back to yet.
- * Checked before anything else, so that a stray address never reaches the API.
- */
+/** The category is checked first, so that a stray address never reaches the API. */
 async function find(params: Props['params']) {
   const { category: wanted, slug } = await params;
-  const category = CATEGORIES.find(({ slug }) => slug === wanted);
+  const category = categoryBySlug(wanted);
   if (!category) return null;
   const product = await fetchProduct(category.slug, slug);
   return product && { category, product };

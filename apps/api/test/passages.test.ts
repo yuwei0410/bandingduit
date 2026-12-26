@@ -196,11 +196,15 @@ test('every savings account is part of the Ask box, with what its highest rate t
   }
 });
 
-test('investments are not part of the Ask box yet', async () => {
-  const stored = await listProducts(db, 'investments');
-  expect(stored).toHaveLength(5); // they are in the database, so this has something to keep out
-  const slugs = (await listDocuments(db)).map(({ slug }) => slug);
-  for (const { slug } of stored) expect(slugs).not.toContain(slug);
+test('every investment provider is part of the Ask box, with its type', async () => {
+  const documents = await listDocuments(db);
+  const providers = await listProducts(db, 'investments');
+  expect(providers).toHaveLength(5);
+  const written = documents.filter(({ category }) => category === 'investments');
+  expect(written.map(({ slug }) => slug).sort()).toEqual(providers.map(({ slug }) => slug).sort());
+  for (const { slug, details } of providers) {
+    expect(written.find((doc) => doc.slug === slug)!.text).toContain(`Type: ${details.type}.`);
+  }
 });
 
 /** A small server in place of the AI service. */

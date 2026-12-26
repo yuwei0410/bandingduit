@@ -11,7 +11,7 @@ import { adminRequest, NotAllowedError, SignedOutError } from '../src/lib/admin-
 import { ApiError } from '../src/lib/ask-api';
 import { NO_STATE } from '../src/lib/form-state';
 import type { Product } from '../src/lib/types';
-import { madeUp } from './fixtures';
+import { madeUp, madeUpProvider, providers } from './fixtures';
 
 const revalidateTag = vi.hoisted(() => vi.fn());
 const cookie = vi.hoisted((): { value?: string } => ({ value: 'token-1' }));
@@ -310,6 +310,34 @@ test('the form asks for everything in order, and says that a figure may be left 
   expect(await generateMetadata(params('plain'))).toEqual({ title: 'plain' });
 });
 
+/** What one drop-down of a page offers, as values and texts. */
+const offered = (page: string, name: string) => {
+  const [, options = ''] = new RegExp(`<select id="${name}"[^>]*>(.*?)</select>`).exec(page) ?? [];
+  return [...options.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]);
+};
+
+test('the form for a new provider offers only the two types, or not known', async () => {
+  pageData('OWNER', {});
+  const page = await html(NewProductPage({ params: Promise.resolve({ category: 'investments' }) }));
+  expect(page).toContain('<h1>Add provider</h1>');
+  expect(offered(page, 'type'))
+    .toEqual([['', 'Not known'], ['Trading app', 'Trading app'], ['Robo-advisor', 'Robo-advisor']]);
+  expect(page).not.toMatch(/<input [^>]*name="type"/);
+  expect(offered(page, 'shariahManaged')).toEqual([['', 'Not known'], ['yes', 'Yes'], ['no', 'No']]);
+  expect(untouched(page).get('type')).toBe('');
+});
+
+test.each([...providers, madeUpProvider('unsure')])(
+  'opening and saving the provider $slug without a change keeps every figure', async (provider) => {
+    pageData('OWNER', { adminProduct: { visible: true, product: provider } });
+    const page = await html(EditProductPage(params(provider.slug)));
+    answer(() => result(provider.slug));
+    await settle(saveProduct('investments', provider.slug, NO_STATE, untouched(page)));
+    const { input } = sent('mutation')[0].variables;
+    expect(readDetails(categoryBySlug('investments')!, input.details as Record<string, string>))
+      .toEqual({ details: provider.details, problems: [] });
+  });
+
 test('the demo admin can read a product but not save it', async () => {
   pageData('DEMO', { adminProduct: { visible: true, product: madeUp('plain') } });
   const page = await html(EditProductPage(params('plain')));
@@ -365,6 +393,7 @@ test('the list has each category with its Add button, then the guides', async ()
   expect([...page.matchAll(/<h2>([^<]*)<\/h2>/g)].map(([, text]) => text))
     .toEqual([...CATEGORIES.map(({ name }) => name), 'Guides']);
   expect(page).toContain('href="/admin/new-product/cards">Add card</a>');
+  expect(page).toContain('href="/admin/new-product/investments">Add provider</a>');
   expect(page).toContain('href="/admin/products/real">Real card</a></li>');
   expect(page).toContain('href="/admin/products/old">Old card</a><span class="tag">Hidden</span>');
   expect(page).toContain('href="/admin/guides/tips">Tips</a>');

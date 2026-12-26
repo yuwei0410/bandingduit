@@ -1,8 +1,12 @@
-import type { Category, Details } from './types';
+import type { Category, Details, Filter } from './types';
 import { readAmount } from './values';
 
 /** What a visitor chose, by filter key: a typed amount or option, or whether a box is ticked. */
 export type Chosen = Record<string, string | boolean | undefined>;
+
+/** What a drop-down filter offers: the options of its detail. */
+export const optionsOf = (category: Category, filter: Filter): string[] =>
+  category.details.find(({ key }) => key === filter.detail)?.options ?? [];
 
 /** Keeps a product whose figure is unknown: hiding it would say that it does not fit. */
 export function filterProducts<P extends { details: Details }>(

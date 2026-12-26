@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, test, vi } from 'vitest';
 import { ProductList } from '../src/components/ProductList';
 import { NO_CHOICES, saveChoices } from '../src/lib/choices';
-import { madeUpAccount } from './fixtures';
+import { madeUpAccount, madeUpProvider } from './fixtures';
 
 // A page built on the server has no choices. Reading them as the browser does shows what a tick does.
 vi.mock('react', async (original) => ({
@@ -16,9 +16,10 @@ const account = (slug: string, shariah: boolean) => madeUpAccount(slug, {
 });
 const accounts = [account('islamic-saver', true), account('plain-saver', false)];
 const list = () => renderToStaticMarkup(createElement(ProductList, { category: 'savings', products: accounts }));
-const names = (html: string) => [...html.matchAll(/<h2><a href="\/savings\/([\w-]+)">/g)].map(([, slug]) => slug);
+const names = (html: string) => [...html.matchAll(/<h2><a href="\/\w+\/([\w-]+)">/g)].map(([, slug]) => slug);
 
-afterEach(() => saveChoices('savings', NO_CHOICES)); // one test's ticks must not reach the next
+// One test's choices must not reach the next.
+afterEach(() => ['savings', 'investments'].forEach((category) => saveChoices(category, NO_CHOICES)));
 
 test('the list shows the conditions of an account right after its highest rate', () => {
   const [first] = list().split('</article>');
@@ -33,4 +34,39 @@ test('ticking Shariah-compliant leaves only such accounts', () => {
   expect(ticked).toContain('<input type="checkbox" checked=""/>Shariah-compliant</label>');
   expect(names(ticked)).toEqual(['islamic-saver']);
   expect(ticked).toContain('Showing 1 of 2 accounts');
+});
+
+const providers = [
+  madeUpProvider('share-app', { type: 'Trading app' }),
+  madeUpProvider('robo', { type: 'Robo-advisor' }),
+  madeUpProvider('unsure'),
+];
+const investments = () => renderToStaticMarkup(
+  createElement(ProductList, { category: 'investments', products: providers }));
+/** The drop-down as it is when this option, or All, is selected. */
+const dropDown = (chosen: string) => '<label>Type<select>' + [['', 'All'], ['Trading app', 'Trading app'],
+  ['Robo-advisor', 'Robo-advisor']].map(([value, text]) =>
+  `<option value="${value}"${value === chosen ? ' selected=""' : ''}>${text}</option>`).join('')
+  + '</select></label>';
+
+test('the type is chosen from a drop-down, which starts at All', () => {
+  const html = investments();
+  expect(html).toContain(dropDown(''));
+  expect(html).not.toContain('<input type="checkbox"/>Type');
+  expect(names(html)).toEqual(['share-app', 'robo', 'unsure']);
+});
+
+test('choosing a type keeps providers of that type, and those of an unknown one', () => {
+  saveChoices('investments', { chosen: { type: 'Robo-advisor' }, picked: [] }); // what choosing it does
+  const html = investments();
+  expect(html).toContain(dropDown('Robo-advisor'));
+  expect(names(html)).toEqual(['robo', 'unsure']);
+  expect(html).toContain('Showing 2 of 3 providers');
+});
+
+test('a saved type that is not one of the options is ignored', () => {
+  saveChoices('investments', { chosen: { type: 'Bank' }, picked: [] });
+  const html = investments();
+  expect(html).toContain(dropDown(''));
+  expect(names(html)).toEqual(['share-app', 'robo', 'unsure']);
 });

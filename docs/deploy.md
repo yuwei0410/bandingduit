@@ -144,8 +144,8 @@ the database once more.
 ## Check it works
 
 - The API `/health` address shows `{"ok":true}`.
-- The website's Credit cards and Savings accounts pages list their products, each with the source and
-  date of its figures.
+- The website's Credit cards, Savings accounts and Investments pages list their products, each with
+  the source and date of its figures.
 - Leave it for 20 minutes, then open the Credit cards page again. It should appear quickly,
   although the API is asleep.
 
@@ -266,3 +266,10 @@ reading and asking:
   "Page not found", and the old `cards` question is refused.
 - `Which savings account has the highest rate?` was answered with its conditions and two sources.
 - Not tried on the live site: a callback request and Admin's own lists, which need signing in or sending data.
+
+Investments part 1 (step 3) went live on 26 December 2026. Checked on the live site that day, only by reading:
+
+- `/health` answers.
+- The API lists the five providers.
+- The website opens the home, card, savings and callback pages as before, and `/investments` says not found.
+- Nothing else was tried.

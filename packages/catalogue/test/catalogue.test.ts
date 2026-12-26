@@ -5,14 +5,13 @@ import {
 
 const cards = categoryBySlug('cards')!;
 const savings = categoryBySlug('savings')!;
-const investments = () => categoryBySlug('investments')!;
+const investments = categoryBySlug('investments')!;
 const shown = (key: string, details: Details, category = cards) =>
   show(category.details.find((detail) => detail.key === key)!, details);
 
 test('each category has its own address and complete filters', () => {
   expect(new Set(CATEGORIES.map(({ slug }) => slug)).size).toBe(CATEGORIES.length);
-  // Investments are described but not listed yet, so CATEGORIES alone would skip them.
-  for (const { details, filters, orderForAi } of [...CATEGORIES, investments()]) {
+  for (const { details, filters, orderForAi } of CATEGORIES) {
     const keys = details.map(({ key }) => key);
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys).toEqual(expect.arrayContaining([orderForAi, ...filters.map(({ detail }) => detail)]));
@@ -26,17 +25,16 @@ test('each category has its own address and complete filters', () => {
   expect(categoryBySlug('nope')).toBeUndefined();
 });
 
-test('cards and savings accounts are listed, in that order', () => {
-  expect(CATEGORIES.map(({ slug }) => slug)).toEqual(['cards', 'savings']);
+test('cards, savings accounts and investments are listed, in that order', () => {
+  expect(CATEGORIES.map(({ slug }) => slug)).toEqual(['cards', 'savings', 'investments']);
   for (const category of CATEGORIES) expect(categoryBySlug(category.slug)).toBe(category);
 });
 
-test('investments are known but not listed yet', () => {
-  expect(investments()).toMatchObject({
+test('investments are compared as providers, with two details kept off the list', () => {
+  expect(investments).toMatchObject({
     slug: 'investments', name: 'Investments', one: 'provider', many: 'providers', orderForAi: 'minToStart',
   });
-  expect(CATEGORIES.map(({ slug }) => slug)).not.toContain('investments');
-  expect(investments().details.filter(({ inList }) => !inList).map(({ key }) => key))
+  expect(investments.details.filter(({ inList }) => !inList).map(({ key }) => key))
     .toEqual(['markets', 'shariahOptions']);
 });
 
@@ -48,40 +46,40 @@ test.each([
   ['Robo-advisor', [NOT_APPLY, NOT_APPLY, CHECK]],
   [null, [CHECK, CHECK, CHECK]],
 ])('investments: with the type %j, unknown fees are shown as %j', (type, texts) => {
-  expect(FEES.map((key) => shown(key, { type }, investments()))).toEqual(texts);
+  expect(FEES.map((key) => shown(key, { type }, investments))).toEqual(texts);
 });
 
 test.each([
   ['type', 'Robo-advisor', 'Robo-advisor'], ['minToStart', 0, 'No minimum'], ['minToStart', 10000, 'RM 100'],
   ['managementFee', '0.8% a year', '0.8% a year'], ['shariahManaged', false, 'No'],
 ])('investments: %s %j is shown as %j', (key, value, text) => {
-  expect(shown(key, { [key]: value }, investments())).toBe(text);
+  expect(shown(key, { [key]: value }, investments)).toBe(text);
 });
 
 test.each(['Trading app', 'Robo-advisor', ''])('the type %j is accepted and typed back unchanged', (text) => {
-  const { details, problems } = readDetails(investments(), { type: text });
+  const { details, problems } = readDetails(investments, { type: text });
   expect(problems).toEqual([]);
   expect(details.type).toBe(text || null);
-  expect(typed(investments().details.find(({ key }) => key === 'type')!, details.type)).toBe(text);
+  expect(typed(investments.details.find(({ key }) => key === 'type')!, details.type)).toBe(text);
 });
 
 test('a type that is not one of the options is refused', () => {
-  const { details, problems } = readDetails(investments(), { type: 'Bank' });
+  const { details, problems } = readDetails(investments, { type: 'Bank' });
   expect(problems).toEqual([{ field: 'type', message: 'Choose one of the options, or Not known.' }]);
   expect(details.type).toBeNull();
 });
 
 test('the type keeps what matches and what is unknown, and everything when none is chosen', () => {
   const providers = ['Trading app', 'Robo-advisor', null].map((type) => ({ details: { type } }));
-  expect(filterProducts(investments(), providers, { type: 'Trading app' })).toEqual([providers[0], providers[2]]);
-  expect(filterProducts(investments(), providers, { type: 'Robo-advisor' })).toEqual([providers[1], providers[2]]);
-  expect(filterProducts(investments(), providers, { type: '' })).toEqual(providers);
-  expect(filterProducts(investments(), providers, {})).toEqual(providers);
+  expect(filterProducts(investments, providers, { type: 'Trading app' })).toEqual([providers[0], providers[2]]);
+  expect(filterProducts(investments, providers, { type: 'Robo-advisor' })).toEqual([providers[1], providers[2]]);
+  expect(filterProducts(investments, providers, { type: '' })).toEqual(providers);
+  expect(filterProducts(investments, providers, {})).toEqual(providers);
 });
 
 test('the managed Shariah portfolio box keeps providers that have one and unknown ones', () => {
   const providers = [true, false, null].map((shariahManaged) => ({ details: { shariahManaged } }));
-  expect(filterProducts(investments(), providers, { shariahManaged: true })).toEqual([providers[0], providers[2]]);
+  expect(filterProducts(investments, providers, { shariahManaged: true })).toEqual([providers[0], providers[2]]);
 });
 
 test.each([

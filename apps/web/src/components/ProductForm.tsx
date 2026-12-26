@@ -17,9 +17,12 @@ interface Props {
 }
 
 const UNIT: Partial<Record<Detail['kind'], string>> = { money: ' (RM)', rate: ' (%)' };
+const YES_NO = [['yes', 'Yes'], ['no', 'No']];
 
 function DetailField({ detail, state }: { detail: Detail; state: FormState }) {
   const { key, kind, label } = detail;
+  // What can be picked from, as value and text. Every other detail is typed.
+  const picks = kind === 'yesNo' ? YES_NO : detail.options?.map((option) => [option, option]);
   return (
     <Field
       name={key}
@@ -27,12 +30,11 @@ function DetailField({ detail, state }: { detail: Detail; state: FormState }) {
       hint={[detail.hint, 'Leave empty if not known'].filter(Boolean).join('. ')}
       state={state}
     >
-      {(field) => kind === 'yesNo' ? (
+      {(field) => picks ? (
         // A tick box could not say "not known".
         <select {...field}>
           <option value="">Not known</option>
-          <option value="yes">Yes</option>
-          <option value="no">No</option>
+          {picks.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
         </select>
       ) : (
         <input {...field} inputMode={kind === 'text' ? 'text' : 'decimal'} autoComplete="off" />
