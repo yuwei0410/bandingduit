@@ -136,8 +136,10 @@ its saved pages.
 
 Migration `0005` removed the first version's tables of made-up cards and banks. An API from before it
 cannot start against the database any more, so **Rollback** in Render is not enough on its own. First
-restore the database in Neon to a time before that deploy, then roll the API back. Neon keeps only a
-short history on the free plan, and whatever was saved after that time is lost.
+restore the database in Neon to a time before that deploy. Neon keeps 6 hours of history, so this only
+works for 6 hours, and whatever was saved after that time is lost. Then roll the API back straight
+away. If the new API started again in between (a restart or a wake-up applies `0005` again), restore
+the database once more.
 
 ## Check it works
 

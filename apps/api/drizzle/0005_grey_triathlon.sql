@@ -1,6 +1,9 @@
 -- Removes what only the first website used. The drops cannot be undone. All of this runs in one
 -- transaction (the Drizzle migrator's), so if any statement fails, nothing here happens.
 
+-- Fail, changing nothing, rather than wait for ever for a lock that another transaction keeps.
+SET LOCAL lock_timeout = '30s';
+--> statement-breakpoint
 -- The API before this one may still be running. Its requests wait, so that none slips in between
 -- the statements below.
 LOCK TABLE "callback_requests" IN ACCESS EXCLUSIVE MODE;
