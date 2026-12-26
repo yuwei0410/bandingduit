@@ -1,5 +1,5 @@
 import { type Category, categoryBySlug, type Details, readDetails } from '@bandingduit/catalogue';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { problemsIn, slugify } from '../admin/input';
 import { refused, saved, type SaveResult } from '../admin/repo';
 import type { Db } from '../db/client';
@@ -49,7 +49,8 @@ export async function selectProducts(
       category === undefined ? undefined : eq(products.category, category),
       slug === undefined ? undefined : eq(products.slug, slug),
     ))
-    .orderBy(asc(products.name));
+    // "C" compares plain character codes, so every database gives the same order.
+    .orderBy(sql`lower(${products.name}) collate "C"`);
 }
 
 export const listProducts = async (db: Db, category?: string): Promise<Product[]> =>
