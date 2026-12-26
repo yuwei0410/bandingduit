@@ -115,7 +115,7 @@ Filters: `amount` (`Amount you want to borrow (RM)`, `amountFrom` to `amountTo`,
 
 Old tests known to change: the two passage counts and source positions in `ask.test.ts` (one more table), its table titles and category loop; the fake API in `apps/web/test/callback.test.ts`; `apps/web/test/fixtures.ts`; the list of categories in `catalogue.test.ts` and Tasks 1 and 2's "not yet" tests.
 
-- [ ] **Before:** if today is after 31 December 2026 and part 1 stored rates that have ended, tell the owner to correct or empty them in admin, and correct `seedProducts` too.
+- [ ] **Before:** if today is after 31 December 2026 and part 1 stored rates that have ended, tell the owner to correct or empty them in admin (loans are not in its list yet: CIMB is at `/admin/products/cimb-cash-plus`), and correct `seedProducts` too.
 - [ ] **Step 1: Failing tests:** `CATEGORIES` ends with loans; the list filters by amount, years and income and says when none match; saved values survive going back and `Reset filters` clears them; CIMB's card shows its conditions; the callback form has a `Personal loans` group; the Ask box gets an `All personal loans` table linking to `/loans`.
 - [ ] **Step 2:** Make them pass. Commit.
 

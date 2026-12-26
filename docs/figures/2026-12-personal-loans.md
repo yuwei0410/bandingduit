@@ -9,6 +9,7 @@ has read the pages themselves, and a search can mix up which page said what.
 - **Monthly income was multiplied by 12** to give the yearly figure.
 - **The loans are the ordinary (conventional) ones.** Islamic versions, offers for civil servants and cashback offers are
   left out.
+- Alliance's loan page is the exception: it covers its normal and Islamic loans together, so its figures are the page's.
 - "Date" is the date that the page or document shows. Most show none; they are taken as current.
 
 ## Please check these first
