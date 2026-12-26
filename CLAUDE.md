@@ -1,6 +1,6 @@
 # BandingDuit
 
-Demo Malaysian comparison site for credit cards and savings accounts. Design: `docs/superpowers/specs/`. Plans: `docs/superpowers/plans/`.
+Demo Malaysian comparison site for credit cards, savings accounts and investments. Design: `docs/superpowers/specs/`. Plans: `docs/superpowers/plans/`.
 The owner relies on tests rather than reading code. Explain changes, choices and risks in plain language.
 
 # Commands

@@ -21,6 +21,13 @@ const RYT = 'Ryt Bank Savings Account';
 const PICKED_SAVINGS = '/compare/savings?pick=ryt-bank-savings-account,aeon-bank-savings-account-i,'
   + 'gxbank-gx-account';
 
+// What the investment tests rely on: Moomoo is a trading app, and StashAway and Wahed are
+// robo-advisors. Rakuten Trade's long fee sentence must not widen a phone screen.
+const MOOMOO = 'Moomoo';
+const STASHAWAY = 'StashAway';
+const WAHED = 'Wahed';
+const PICKED_INVESTMENTS = '/compare/investments?pick=moomoo,rakuten-trade,wahed';
+
 const tick = (page: Page, name: string) => page.getByLabel(`Compare ${name}`, { exact: true });
 const card = (page: Page, name: string) =>
   page.getByRole('article').filter({ has: page.getByRole('link', { name, exact: true }) });
@@ -133,6 +140,46 @@ test('ticking Shariah-compliant shows fewer savings accounts', async ({ page }) 
   await expect(page.getByRole('article')).toHaveCount(shown);
 });
 
+test('the home page leads to investments, and two providers can be compared', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('main').getByRole('link', { name: 'Investments' }).click();
+  await expect(page).toHaveURL(/\/investments$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Investments' })).toBeVisible();
+
+  await tick(page, MOOMOO).check();
+  await tick(page, WAHED).check();
+  await page.getByRole('link', { name: 'Compare 2 providers' }).click();
+  await expect(page).toHaveURL(/\/compare\/investments\?pick=/);
+  await expect(column(page, MOOMOO)).toBeVisible();
+  await expect(column(page, WAHED)).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: 'Yearly management fee' })).toBeVisible();
+});
+
+test('a chosen type shows fewer providers, survives going back and can be reset', async ({ page }) => {
+  await page.goto('/investments');
+  const { total } = await listed(page);
+  const type = page.getByRole('combobox', { name: 'Type', exact: true });
+
+  await type.selectOption('Robo-advisor');
+  await expect(card(page, MOOMOO)).toHaveCount(0);
+  await expect(card(page, WAHED)).toHaveCount(1);
+  const { shown } = await listed(page);
+  expect(shown).toBeLessThan(total);
+  await expect(page.getByRole('article')).toHaveCount(shown);
+
+  await tick(page, STASHAWAY).check();
+  await tick(page, WAHED).check();
+  await page.getByRole('link', { name: 'Compare 2 providers' }).click();
+  await expect(column(page, WAHED)).toBeVisible();
+  await page.goBack();
+  await expect(type).toHaveValue('Robo-advisor');
+  await expect(page.getByRole('article')).toHaveCount(shown);
+
+  await page.getByRole('button', { name: 'Reset filters' }).click();
+  await expect(type).toHaveValue('');
+  await expect(page.getByRole('article')).toHaveCount(total);
+});
+
 test('unknown card shows not found', async ({ page }) => {
   expect((await page.goto('/cards/nope'))?.status()).toBe(404);
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
@@ -163,7 +210,7 @@ test('a card says where its figures come from', async ({ page }) => {
 
 test('every page shows the notice, word for word', async ({ page }) => {
   for (const path of ['/', '/cards', '/cards/maybank-2-gold', PICKED, '/savings',
-    '/guides/cashback-vs-points', '/ask', '/request-callback', '/admin', '/no-such-page']) {
+    '/investments', '/guides/cashback-vs-points', '/ask', '/request-callback', '/admin', '/no-such-page']) {
     await page.goto(path);
     await expectNotice(page);
   }
@@ -173,12 +220,14 @@ test('every page shows the notice, word for word', async ({ page }) => {
 test('pages fit a phone screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   for (const path of ['/', '/cards', '/cards/maybank-2-gold', PICKED, '/savings',
-    '/savings/ryt-bank-savings-account', PICKED_SAVINGS, '/guides', '/request-callback']) {
+    '/savings/ryt-bank-savings-account', PICKED_SAVINGS, '/investments', '/investments/rakuten-trade',
+    PICKED_INVESTMENTS, '/guides', '/request-callback']) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     // The comparison is filled in by the browser: measure it only once it is there.
     if (path === PICKED) await expect(column(page, CIMB)).toBeAttached();
     if (path === PICKED_SAVINGS) await expect(column(page, RYT)).toBeAttached();
+    if (path === PICKED_INVESTMENTS) await expect(column(page, WAHED)).toBeAttached();
     expect(await overflow(page), path).toBeLessThanOrEqual(0);
   }
 });

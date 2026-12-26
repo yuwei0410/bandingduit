@@ -69,6 +69,8 @@ Rates as of 25 December 2026. Source: <name of the page, as a link>
   only a flat rate can be found, the effective rate counts as missing.
 - **The example trip** is one adult aged 30, 7 days in Thailand, bought directly, on the insurer's cheapest plan that
   includes medical cover. The insurance pages say so.
+- **Investments, approved by the owner on 26 December 2026:** the Shariah filter is `Shariah portfolio managed
+  for you`, and `Shariah options` is shown as a sentence.
 
 **Missing figures.** There are three cases, and the site never mixes them up:
 - A figure, including a real zero such as "No fee".

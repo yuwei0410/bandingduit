@@ -144,8 +144,8 @@ the database once more.
 ## Check it works
 
 - The API `/health` address shows `{"ok":true}`.
-- The website's Credit cards and Savings accounts pages list their products, each with the source and
-  date of its figures.
+- The website's Credit cards, Savings accounts and Investments pages list their products, each with
+  the source and date of its figures.
 - Leave it for 20 minutes, then open the Credit cards page again. It should appear quickly,
   although the API is asleep.
 
